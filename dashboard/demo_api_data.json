@@ -1,0 +1,91 @@
+{
+  "reports": [
+    {
+      "slug": "2026-05-01_16-50-04_dashboard_ai_vs_real",
+      "kind": "chart",
+      "png": "demo_chart.png",
+      "txt": null,
+      "csv": null,
+      "size_kb": 245.3,
+      "date": "2026-05-01",
+      "time": "16:50:04"
+    },
+    {
+      "slug": "2026-04-28_15-17-43_sla",
+      "kind": "report",
+      "txt": "demo_report_sample.txt",
+      "csv": "demo_report_sample.csv",
+      "size_kb": 45.2,
+      "date": "2026-04-28",
+      "time": "15:17:43"
+    },
+    {
+      "slug": "2026-04-28_15-14-57_sla",
+      "kind": "report",
+      "txt": "demo_report_sample.txt",
+      "csv": "demo_report_sample.csv",
+      "size_kb": 42.8,
+      "date": "2026-04-28",
+      "time": "15:14:57"
+    }
+  ],
+  "rl_latest": {
+    "filename": "2026-04-28_15-17-43_sla_detail.csv",
+    "format": "new",
+    "summary": {
+      "model_cost": 23596.77,
+      "baseline_cost": 28543.92,
+      "savings": 4947.15,
+      "savings_pct": 17.32,
+      "deferred_total_kwh": 745.09,
+      "sla_penalty_total": 0.2306,
+      "action_counts": {
+        "Şarj Et": 8,
+        "Deşarj Et": 6,
+        "Ertele": 4,
+        "Normal": 6
+      },
+      "hours": 24
+    },
+    "hourly": [
+      {"hour": 0, "price": 0.08, "temp": 22.49, "workload": 0.381, "pue": 1.475, "action": 3, "action_label": "Ertele", "soc": 0.5, "net_power_kw": 393.3, "baseline_kw": 561.86, "energy_cost": 31.464, "deferred_kwh": 114.28, "defer_age": 1, "sla_penalty": 0.0, "sla_breach_count": 0},
+      {"hour": 1, "price": 0.08, "temp": 34.01, "workload": 0.434, "pue": 1.59, "action": 1, "action_label": "Deşarj Et", "soc": 0.1, "net_power_kw": 672.11, "baseline_kw": 690.39, "energy_cost": 53.769, "deferred_kwh": 0.0, "defer_age": 0, "sla_penalty": 0.0, "sla_breach_count": 0},
+      {"hour": 2, "price": 0.08, "temp": 29.64, "workload": 0.402, "pue": 1.546, "action": 0, "action_label": "Şarj Et", "soc": 0.5, "net_power_kw": 821.74, "baseline_kw": 621.74, "energy_cost": 65.739, "deferred_kwh": 0.0, "defer_age": 0, "sla_penalty": 0.0, "sla_breach_count": 0},
+      {"hour": 3, "price": 0.08, "temp": 26.97, "workload": 0.485, "pue": 1.52, "action": 1, "action_label": "Deşarj Et", "soc": 0.1, "net_power_kw": 537.7, "baseline_kw": 737.7, "energy_cost": 43.016, "deferred_kwh": 0.0, "defer_age": 0, "sla_penalty": 0.0, "sla_breach_count": 0},
+      {"hour": 4, "price": 0.08, "temp": 18.12, "workload": 0.376, "pue": 1.45, "action": 0, "action_label": "Şarj Et", "soc": 0.5, "net_power_kw": 745.0, "baseline_kw": 545.0, "energy_cost": 59.6, "deferred_kwh": 0.0, "defer_age": 0, "sla_penalty": 0.0, "sla_breach_count": 0},
+      {"hour": 5, "price": 0.08, "temp": 18.12, "workload": 0.389, "pue": 1.45, "action": 2, "action_label": "Normal", "soc": 0.5, "net_power_kw": 563.37, "baseline_kw": 563.37, "energy_cost": 45.069, "deferred_kwh": 0.0, "defer_age": 0, "sla_penalty": 0.0, "sla_breach_count": 0},
+      {"hour": 6, "price": 0.08, "temp": 16.16, "workload": 0.453, "pue": 1.45, "action": 0, "action_label": "Şarj Et", "soc": 0.9, "net_power_kw": 857.21, "baseline_kw": 657.21, "energy_cost": 68.577, "deferred_kwh": 0.0, "defer_age": 0, "sla_penalty": 0.0, "sla_breach_count": 0},
+      {"hour": 7, "price": 0.19, "temp": 32.32, "workload": 0.376, "pue": 1.573, "action": 2, "action_label": "Normal", "soc": 0.9, "net_power_kw": 592.1, "baseline_kw": 592.1, "energy_cost": 112.5, "deferred_kwh": 0.0, "defer_age": 0, "sla_penalty": 0.0, "sla_breach_count": 0},
+      {"hour": 8, "price": 0.19, "temp": 27.02, "workload": 0.400, "pue": 1.52, "action": 3, "action_label": "Ertele", "soc": 0.9, "net_power_kw": 425.9, "baseline_kw": 608.43, "energy_cost": 80.921, "deferred_kwh": 120.07, "defer_age": 1, "sla_penalty": 0.0, "sla_breach_count": 0},
+      {"hour": 9, "price": 0.19, "temp": 29.16, "workload": 0.353, "pue": 1.542, "action": 0, "action_label": "Şarj Et", "soc": 1.0, "net_power_kw": 779.63, "baseline_kw": 544.53, "energy_cost": 148.13, "deferred_kwh": 0.0, "defer_age": 0, "sla_penalty": 0.0, "sla_breach_count": 0},
+      {"hour": 10, "price": 0.30, "temp": 15.41, "workload": 0.482, "pue": 1.45, "action": 1, "action_label": "Deşarj Et", "soc": 0.6, "net_power_kw": 499.58, "baseline_kw": 699.58, "energy_cost": 149.88, "deferred_kwh": 0.0, "defer_age": 0, "sla_penalty": 0.0, "sla_breach_count": 0},
+      {"hour": 11, "price": 0.30, "temp": 34.40, "workload": 0.365, "pue": 1.594, "action": 0, "action_label": "Şarj Et", "soc": 1.0, "net_power_kw": 782.33, "baseline_kw": 582.33, "energy_cost": 234.7, "deferred_kwh": 0.0, "defer_age": 0, "sla_penalty": 0.0, "sla_breach_count": 0},
+      {"hour": 12, "price": 0.30, "temp": 31.65, "workload": 0.349, "pue": 1.566, "action": 2, "action_label": "Normal", "soc": 1.0, "net_power_kw": 547.14, "baseline_kw": 547.14, "energy_cost": 164.14, "deferred_kwh": 0.0, "defer_age": 0, "sla_penalty": 0.0, "sla_breach_count": 0},
+      {"hour": 13, "price": 0.30, "temp": 19.25, "workload": 0.415, "pue": 1.45, "action": 1, "action_label": "Deşarj Et", "soc": 0.6, "net_power_kw": 401.31, "baseline_kw": 601.31, "energy_cost": 120.39, "deferred_kwh": 0.0, "defer_age": 0, "sla_penalty": 0.0, "sla_breach_count": 0},
+      {"hour": 14, "price": 0.30, "temp": 18.64, "workload": 0.369, "pue": 1.45, "action": 3, "action_label": "Ertele", "soc": 0.6, "net_power_kw": 374.25, "baseline_kw": 534.65, "energy_cost": 112.28, "deferred_kwh": 110.62, "defer_age": 1, "sla_penalty": 0.0, "sla_breach_count": 0},
+      {"hour": 15, "price": 0.30, "temp": 18.67, "workload": 0.379, "pue": 1.45, "action": 1, "action_label": "Deşarj Et", "soc": 0.2, "net_power_kw": 510.07, "baseline_kw": 549.67, "energy_cost": 153.02, "deferred_kwh": 0.0, "defer_age": 0, "sla_penalty": 0.0, "sla_breach_count": 0},
+      {"hour": 16, "price": 0.30, "temp": 21.08, "workload": 0.329, "pue": 1.461, "action": 2, "action_label": "Normal", "soc": 0.2, "net_power_kw": 480.54, "baseline_kw": 480.54, "energy_cost": 144.16, "deferred_kwh": 0.0, "defer_age": 0, "sla_penalty": 0.0, "sla_breach_count": 0},
+      {"hour": 17, "price": 0.30, "temp": 25.50, "workload": 0.497, "pue": 1.505, "action": 2, "action_label": "Normal", "soc": 0.2, "net_power_kw": 748.46, "baseline_kw": 748.46, "energy_cost": 224.54, "deferred_kwh": 0.0, "defer_age": 0, "sla_penalty": 0.0, "sla_breach_count": 0},
+      {"hour": 18, "price": 0.30, "temp": 23.64, "workload": 0.381, "pue": 1.486, "action": 1, "action_label": "Deşarj Et", "soc": 0.0, "net_power_kw": 466.36, "baseline_kw": 566.36, "energy_cost": 139.91, "deferred_kwh": 0.0, "defer_age": 0, "sla_penalty": 0.0, "sla_breach_count": 0},
+      {"hour": 19, "price": 0.24, "temp": 20.43, "workload": 0.388, "pue": 1.479, "action": 0, "action_label": "Şarj Et", "soc": 0.0, "net_power_kw": 644.22, "baseline_kw": 544.22, "energy_cost": 154.61, "deferred_kwh": 0.0, "defer_age": 0, "sla_penalty": 0.0, "sla_breach_count": 0},
+      {"hour": 20, "price": 0.24, "temp": 16.59, "workload": 0.436, "pue": 1.45, "action": 2, "action_label": "Normal", "soc": 0.0, "net_power_kw": 661.87, "baseline_kw": 661.87, "energy_cost": 158.85, "deferred_kwh": 0.0, "defer_age": 0, "sla_penalty": 0.0, "sla_breach_count": 0},
+      {"hour": 21, "price": 0.24, "temp": 18.63, "workload": 0.407, "pue": 1.466, "action": 0, "action_label": "Şarj Et", "soc": 0.1, "net_power_kw": 734.33, "baseline_kw": 634.33, "energy_cost": 176.24, "deferred_kwh": 0.0, "defer_age": 0, "sla_penalty": 0.0, "sla_breach_count": 0},
+      {"hour": 22, "price": 0.24, "temp": 25.59, "workload": 0.365, "pue": 1.512, "action": 0, "action_label": "Şarj Et", "soc": 0.1, "net_power_kw": 677.41, "baseline_kw": 677.41, "energy_cost": 162.58, "deferred_kwh": 0.0, "defer_age": 0, "sla_penalty": 0.0, "sla_breach_count": 0},
+      {"hour": 23, "price": 0.12, "temp": 29.92, "workload": 0.423, "pue": 1.545, "action": 2, "action_label": "Normal", "soc": 0.1, "net_power_kw": 657.08, "baseline_kw": 657.08, "energy_cost": 78.85, "deferred_kwh": 0.0, "defer_age": 0, "sla_penalty": 0.0, "sla_breach_count": 0}
+    ]
+  },
+  "data_options": {
+    "prices": [
+      "tou_prices_24h.csv",
+      "demo_prices.csv"
+    ],
+    "workloads": [
+      "demo_workload.csv",
+      "high_load.csv"
+    ],
+    "weathers": [
+      "demo_weather.csv",
+      "cold_weather.csv"
+    ]
+  }
+}

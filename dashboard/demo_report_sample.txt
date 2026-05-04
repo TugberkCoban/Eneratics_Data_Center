@@ -1,0 +1,31 @@
+╔════════════════════════════════════════════════════════════╗
+║              SLA İHLAL RAPORU (DEMO)
+║              2026-04-28_15-17-43
+╚════════════════════════════════════════════════════════════╝
+
+📊 ÖZET İSTATİSTİKLER:
+──────────────────────────────────────────────────────────────
+  • Toplam SLA İhlali:         0 kez
+  • Toplam Erteleme Saati:     31 saat
+  • İhlal Sayısı:              0 olay
+
+🔴 İHLAL AYRINTI:
+──────────────────────────────────────────────────────────────
+  ✅ SLA ihlaline rastlanmamıştır!
+
+📈 ENERJI VE MALİYET:
+──────────────────────────────────────────────────────────────
+  • Toplam Enerji Maliyeti:    $23596.77
+  • Toplam SLA Cezası:         $0.2306
+  • Ortalama Erteleme:         32.53 kWh/saat
+  • Maks Erteleme:             419.20 kWh
+
+💡 KARŞILAŞTIRMALı ANALIZ:
+──────────────────────────────────────────────────────────────
+  • Baseline Maliyeti:         $28543.92
+  • Tasarruf Miktarı:          $4947.15
+  • Tasarruf Oranı:            17.32%
+
+📋 ÇIKTI DOSYALARI:
+──────────────────────────────────────────────────────────────
+  ✓ Detaylı Rapor: 2026-04-28_15-17-43_sla_detail.csv

@@ -1,0 +1,2834 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Eneratics Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+
+    .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: #E5E7EB; border-radius: 10px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #D1D5DB; }
+
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+    @keyframes bounce-slow {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+    @keyframes fade-in {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .animate-pulse-dot { animation: pulse-dot 1.5s ease-in-out infinite; }
+    .animate-bounce-slow { animation: bounce-slow 2s ease-in-out infinite; }
+    .animate-fade-in { animation: fade-in 0.35s ease both; }
+
+    /* Bar chart bars hover */
+    .bar-item:hover { opacity: 0.75; }
+    .bar-tooltip { display: none; position: absolute; top: -28px; left: 50%; transform: translateX(-50%);
+      background: #1f2937; color: white; font-size: 10px; padding: 3px 7px; border-radius: 4px; white-space: nowrap; pointer-events: none; }
+    .bar-item:hover .bar-tooltip { display: block; }
+
+    /* Tab underline */
+    .tab-btn { position: relative; }
+    .tab-btn.active::after {
+      content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 2px;
+      background: #2563EB; border-radius: 9999px;
+    }
+    .modal-tab-btn.active-mtab::after {
+      content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 2px;
+      background: #2563EB; border-radius: 9999px;
+    }
+    .modal-tab-btn { position: relative; }
+
+    /* Sidebar active */
+    .nav-btn.active { background: #EFF6FF; color: #2563EB; }
+    .nav-btn { transition: all 0.15s; }
+    .nav-btn:hover:not(.active) { background: #F9FAFB; color: #111827; }
+
+    /* AI gradient bg */
+    .ai-gradient { background: linear-gradient(135deg, #1e1b4b 0%, #1d4ed8 100%); }
+
+    .kpi-card { transition: box-shadow 0.2s; }
+    .kpi-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.09); }
+
+    @keyframes live-flash {
+      0%   { color: inherit; }
+      20%  { color: #2563EB; transform: scale(1.06); }
+      100% { color: inherit; transform: scale(1); }
+    }
+    .live-flash { animation: live-flash 0.5s ease both; }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body class="bg-gray-50 text-gray-900 h-screen flex overflow-hidden">
+
+  <!-- ═══════════════════════════════════════════════ SIDEBAR ═══ -->
+  <aside class="w-64 bg-white border-r border-gray-200 flex flex-col shrink-0 z-20">
+    <!-- Logo -->
+    <div class="p-6">
+      <div class="flex items-center space-x-3 mb-10">
+        <div class="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center text-white font-bold text-xl select-none">E</div>
+        <h1 class="text-xl font-bold tracking-tight text-gray-900">Eneratics</h1>
+      </div>
+
+      <!-- Nav -->
+      <nav id="main-nav" class="space-y-1">
+        <button data-page="dashboard" class="nav-btn active w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium text-blue-600">
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          <span>Ana Sayfa</span>
+          <div class="ml-auto w-1.5 h-1.5 bg-blue-600 rounded-full active-dot"></div>
+        </button>
+        <button data-page="twin" class="nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium text-gray-500">
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73L13 2.27a2 2 0 0 0-2 0L4 6.27A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+          <span>Dijital İkiz</span>
+          <div class="ml-auto w-1.5 h-1.5 bg-blue-600 rounded-full active-dot hidden"></div>
+        </button>
+        <button data-page="analysis" class="nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium text-gray-500">
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          <span>Analizler</span>
+          <div class="ml-auto w-1.5 h-1.5 bg-blue-600 rounded-full active-dot hidden"></div>
+        </button>
+        <button data-page="rl" class="nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium text-gray-500">
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          <span>RL Optimizasyon</span>
+          <div class="ml-auto w-1.5 h-1.5 bg-blue-600 rounded-full active-dot hidden"></div>
+        </button>
+        <button data-page="reports" class="nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium text-gray-500">
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+          <span>Raporlar</span>
+          <div class="ml-auto w-1.5 h-1.5 bg-blue-600 rounded-full active-dot hidden"></div>
+        </button>
+      </nav>
+    </div>
+
+    <!-- Support -->
+    <div class="mt-auto p-6">
+      <div class="bg-gray-50 p-4 rounded-xl border border-gray-100">
+        <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2">Destek</p>
+        <button class="text-sm font-semibold text-gray-700 hover:text-blue-600 flex items-center group" onclick="alert('Yardım Merkezi açılıyor...')">
+          Yardım Merkezi
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" class="ml-1"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ═══════════════════════════════════════════════ MAIN ═══ -->
+  <main class="flex-1 flex flex-col min-w-0 overflow-hidden">
+
+    <!-- HEADER -->
+    <header class="h-16 bg-white border-b border-gray-200 px-8 flex items-center justify-between shrink-0">
+      <div class="relative">
+        <svg class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" placeholder="Veri ara..." class="bg-gray-50 border-none rounded-full pl-10 pr-4 py-1.5 text-sm w-64 focus:ring-2 focus:ring-blue-100 outline-none" />
+      </div>
+
+      <div class="flex items-center space-x-6">
+        <!-- Status Badge -->
+        <div class="flex items-center space-x-2 bg-white px-3 py-1.5 rounded-full border border-gray-100 shadow-sm">
+          <div class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse-dot"></div>
+          <span class="text-sm font-medium text-gray-700">Sistem Aktif</span>
+        </div>
+
+        <div class="flex items-center space-x-3 border-l border-gray-200 pl-6">
+          <button class="p-2 text-gray-500 hover:bg-gray-50 rounded-full relative" onclick="alert('3 yeni bildirim!')">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <span class="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full border-2 border-white"></span>
+          </button>
+          <button class="flex items-center space-x-2 bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-blue-700 transition-colors shadow-sm" onclick="downloadReport()">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span>Rapor Al</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- SUB-TABS -->
+    <div id="sub-tabs" class="bg-white border-b border-gray-200 px-8 shrink-0 flex space-x-8"></div>
+
+    <!-- SCROLLABLE CONTENT -->
+    <div class="flex-1 overflow-y-auto p-8 custom-scrollbar">
+      <div class="max-w-6xl mx-auto">
+
+        <!-- Page Title -->
+        <div class="mb-8">
+          <h2 class="text-2xl font-bold text-gray-900 tracking-tight">
+            <span id="page-title">Ana Sayfa</span>
+            <span class="mx-2 text-gray-300 font-light">/</span>
+            <span id="tab-title" class="text-gray-500 font-medium text-lg">Genel Bakış</span>
+          </h2>
+          <div class="flex items-center text-sm text-gray-400 mt-1">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" class="mr-1"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            Son Güncelleme: <span id="last-update" class="ml-1"></span>
+          </div>
+        </div>
+
+        <!-- Dynamic content -->
+        <div id="page-content" class="animate-fade-in"></div>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- ═════════════════════════════════ TEMPLATES ═════════════════ -->
+
+  <!-- Dashboard: Genel Bakış -->
+  <template id="tpl-dashboard-genel-bakis">
+    <div class="space-y-6">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <!-- KPI 1 -->
+        <div class="kpi-card bg-white p-6 rounded-xl border border-gray-100 shadow-sm">
+          <div class="flex justify-between items-start mb-4">
+            <div class="p-2 rounded-lg bg-blue-50 text-blue-600">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            </div>
+            <span class="text-xs font-medium px-2 py-1 rounded-full bg-green-50 text-green-600">-4.2%</span>
+          </div>
+          <h3 class="text-gray-500 text-sm font-medium">Toplam Enerji Tüketimi</h3>
+          <div class="mt-1 flex items-baseline">
+            <span class="text-2xl font-bold text-gray-900" data-live="energy">1,284</span>
+            <span class="ml-1 text-gray-400 text-sm">kWh</span>
+          </div>
+        </div>
+        <!-- KPI 2 -->
+        <div class="kpi-card bg-white p-6 rounded-xl border border-gray-100 shadow-sm">
+          <div class="flex justify-between items-start mb-4">
+            <div class="p-2 rounded-lg bg-emerald-50 text-emerald-600">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+            </div>
+            <span class="text-xs font-medium px-2 py-1 rounded-full bg-green-50 text-green-600">+0.8%</span>
+          </div>
+          <h3 class="text-gray-500 text-sm font-medium">Sistem Verimliliği</h3>
+          <div class="mt-1 flex items-baseline">
+            <span class="text-2xl font-bold text-gray-900" data-live="efficiency">98.2</span>
+            <span class="ml-1 text-gray-400 text-sm">%</span>
+          </div>
+        </div>
+        <!-- KPI 3 -->
+        <div class="kpi-card bg-white p-6 rounded-xl border border-gray-100 shadow-sm">
+          <div class="flex justify-between items-start mb-4">
+            <div class="p-2 rounded-lg bg-orange-50 text-orange-600">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></svg>
+            </div>
+          </div>
+          <h3 class="text-gray-500 text-sm font-medium">Anlık Güç Çekimi</h3>
+          <div class="mt-1 flex items-baseline">
+            <span class="text-2xl font-bold text-gray-900" data-live="power">42.5</span>
+            <span class="ml-1 text-gray-400 text-sm">kW</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bar Chart -->
+      <div class="bg-white p-6 rounded-xl border border-gray-100 shadow-sm">
+        <h3 class="text-lg font-semibold text-gray-900 mb-4">Son 24 Saat Enerji Trendi</h3>
+        <div class="h-64 w-full bg-gray-50 rounded-lg flex items-end justify-between px-4 py-2 space-x-1" id="bar-chart"></div>
+      </div>
+    </div>
+  </template>
+
+  <!-- Dashboard: Canlı İzleme -->
+  <template id="tpl-dashboard-canli">
+    <div class="space-y-6">
+      <!-- Kontrol Paneli -->
+      <div class="bg-white p-4 rounded-xl border border-gray-100 shadow-sm">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center space-x-4">
+            <label class="text-sm font-medium text-gray-700">
+              Güncelleme Aralığı (ms):
+              <input id="live-interval" type="number" min="500" max="10000" step="500" value="2000" class="ml-2 w-24 px-3 py-2 border border-gray-200 rounded-lg text-sm">
+            </label>
+            <button id="live-pause-btn" class="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700">Durdur</button>
+          </div>
+          <div class="flex items-center space-x-2">
+            <div class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse-dot"></div>
+            <span class="text-sm font-medium text-gray-700">CANLI</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Results (Sonuçlar) Bölümü -->
+      <div class="space-y-4">
+        <div class="bg-white p-6 rounded-xl border border-gray-100 shadow-sm">
+          <h3 class="text-lg font-bold text-gray-900 mb-4">📊 Sonuçlar</h3>
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <div id="live-graph-energy" class="bg-gray-50 rounded-lg border border-gray-200" style="height: 360px; min-width: 0;"></div>
+            <div id="live-graph-carbon" class="bg-gray-50 rounded-lg border border-gray-200" style="height: 360px; min-width: 0;"></div>
+            <div id="live-graph-water" class="bg-gray-50 rounded-lg border border-gray-200" style="height: 360px; min-width: 0;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- External Dependencies (Dış Bağımlılıklar) Bölümü -->
+      <div class="space-y-4">
+        <div class="bg-white p-6 rounded-xl border border-gray-100 shadow-sm">
+          <h3 class="text-lg font-bold text-gray-900 mb-4">🌍 Dış Bağımlılıklar</h3>
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <div id="live-graph-ci" class="bg-gray-50 rounded-lg border border-gray-200" style="height: 360px; min-width: 0;"></div>
+            <div id="live-graph-workload" class="bg-gray-50 rounded-lg border border-gray-200" style="height: 360px; min-width: 0;"></div>
+            <div id="live-graph-temp" class="bg-gray-50 rounded-lg border border-gray-200" style="height: 360px; min-width: 0;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Actions (Aksiyonlar) Bölümü -->
+      <div class="space-y-4">
+        <div class="bg-white p-6 rounded-xl border border-gray-100 shadow-sm">
+          <h3 class="text-lg font-bold text-gray-900 mb-4">⚡ Aksiyonlar</h3>
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <div id="live-graph-tasks" class="bg-gray-50 rounded-lg border border-gray-200" style="height: 400px; min-width: 0;"></div>
+            <div id="live-graph-cooling" class="bg-gray-50 rounded-lg border border-gray-200" style="height: 400px; min-width: 0;"></div>
+            <div id="live-graph-battery" class="bg-gray-50 rounded-lg border border-gray-200" style="height: 400px; min-width: 0;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <!-- Dashboard: Cihazlar -->
+  <template id="tpl-dashboard-cihazlar">
+    <div class="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+      <div class="p-4 border-b border-gray-100 bg-gray-50/50 flex justify-between items-center">
+        <h3 class="font-semibold text-gray-900">Cihaz Durumları</h3>
+        <span class="text-xs text-gray-500">12 cihaz bağlı</span>
+      </div>
+      <table class="w-full text-left text-sm">
+        <thead class="border-b border-gray-100">
+          <tr>
+            <th class="px-6 py-3 text-gray-500 font-medium">Cihaz</th>
+            <th class="px-6 py-3 text-gray-500 font-medium">Tip</th>
+            <th class="px-6 py-3 text-gray-500 font-medium">Durum</th>
+            <th class="px-6 py-3 text-gray-500 font-medium">Yük</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-50">
+          <tr class="hover:bg-gray-50/50">
+            <td class="px-6 py-4 font-medium text-gray-900">Trafo-A1</td>
+            <td class="px-6 py-4 text-gray-500">Trafo</td>
+            <td class="px-6 py-4"><span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-50 text-green-700">Aktif</span></td>
+            <td class="px-6 py-4 text-gray-600" data-live="load-trafo">87%</td>
+          </tr>
+          <tr class="hover:bg-gray-50/50">
+            <td class="px-6 py-4 font-medium text-gray-900">Soğutma-02</td>
+            <td class="px-6 py-4 text-gray-500">HVAC</td>
+            <td class="px-6 py-4"><span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-50 text-green-700">Aktif</span></td>
+            <td class="px-6 py-4 text-gray-600" data-live="load-sogutma">64%</td>
+          </tr>
+          <tr class="hover:bg-gray-50/50">
+            <td class="px-6 py-4 font-medium text-gray-900">UPS-B3</td>
+            <td class="px-6 py-4 text-gray-500">UPS</td>
+            <td class="px-6 py-4"><span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-yellow-50 text-yellow-700">Bekleme</span></td>
+            <td class="px-6 py-4 text-gray-600" data-live="load-ups">12%</td>
+          </tr>
+          <tr class="hover:bg-gray-50/50">
+            <td class="px-6 py-4 font-medium text-gray-900">Motor-C1</td>
+            <td class="px-6 py-4 text-gray-500">Motor</td>
+            <td class="px-6 py-4"><span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-50 text-green-700">Aktif</span></td>
+            <td class="px-6 py-4 text-gray-600" data-live="load-motor">91%</td>
+          </tr>
+          <tr class="hover:bg-gray-50/50">
+            <td class="px-6 py-4 font-medium text-gray-900">Sensör-X42</td>
+            <td class="px-6 py-4 text-gray-500">Sensör</td>
+            <td class="px-6 py-4"><span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-red-50 text-red-700">Hata</span></td>
+            <td class="px-6 py-4 text-gray-600">—</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </template>
+
+  <!-- Dashboard: Alarmlar -->
+  <template id="tpl-dashboard-alarmlar">
+    <div class="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+      <div class="p-4 border-b border-gray-50 flex justify-between items-center bg-gray-50/50">
+        <h3 class="font-semibold text-gray-900">Aktif Alarmlar ve Uyarılar</h3>
+        <span class="text-xs text-gray-500 font-medium">Toplam 3 Kritik Uyarı</span>
+      </div>
+      <table class="w-full text-left text-sm">
+        <thead class="bg-white border-b border-gray-100">
+          <tr>
+            <th class="px-6 py-4 text-gray-500 font-medium">Zaman</th>
+            <th class="px-6 py-4 text-gray-500 font-medium">Cihaz</th>
+            <th class="px-6 py-4 text-gray-500 font-medium">Durum</th>
+            <th class="px-6 py-4 text-gray-500 font-medium">Detay</th>
+            <th class="px-6 py-4"></th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-50">
+          <tr class="hover:bg-gray-50/50 transition-colors">
+            <td class="px-6 py-4 text-gray-600">14:22</td>
+            <td class="px-6 py-4 font-medium text-gray-900">Ana Trafo - B1</td>
+            <td class="px-6 py-4"><span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-red-50 text-red-600">Kritik</span></td>
+            <td class="px-6 py-4 text-gray-500">Aşırı Gerilim Saptandı (245V)</td>
+            <td class="px-6 py-4 text-right"><button class="text-blue-600 hover:text-blue-800 font-medium" onclick="alert('Detay görüntüleniyor...')">İncele</button></td>
+          </tr>
+          <tr class="hover:bg-gray-50/50 transition-colors">
+            <td class="px-6 py-4 text-gray-600">13:05</td>
+            <td class="px-6 py-4 font-medium text-gray-900">Soğutma Grubu 2</td>
+            <td class="px-6 py-4"><span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-orange-50 text-orange-600">Uyarı</span></td>
+            <td class="px-6 py-4 text-gray-500">Yüksek Sıcaklık Eşiği Aşıldı</td>
+            <td class="px-6 py-4 text-right"><button class="text-blue-600 hover:text-blue-800 font-medium" onclick="alert('Detay görüntüleniyor...')">İncele</button></td>
+          </tr>
+          <tr class="hover:bg-gray-50/50 transition-colors">
+            <td class="px-6 py-4 text-gray-600">10:45</td>
+            <td class="px-6 py-4 font-medium text-gray-900">Sensör-X42</td>
+            <td class="px-6 py-4"><span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-red-50 text-red-600">Hata</span></td>
+            <td class="px-6 py-4 text-gray-500">Bağlantı Kesildi</td>
+            <td class="px-6 py-4 text-right"><button class="text-blue-600 hover:text-blue-800 font-medium" onclick="alert('Detay görüntüleniyor...')">İncele</button></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </template>
+
+  <!-- Twin: Şematik -->
+  <template id="tpl-twin-sematik">
+    <div class="space-y-6">
+      <!-- Başlık -->
+      <div>
+        <h3 class="text-lg font-semibold text-gray-900 mb-2">Veri Merkezi Dijital İkizi</h3>
+        <p class="text-sm text-gray-500">Gerçek zamanlı enerji akışı ve cihaz durumları</p>
+      </div>
+
+      <!-- Şematik Görünüm -->
+      <div class="bg-gradient-to-br from-blue-50 to-slate-50 rounded-2xl border border-blue-200 p-8 min-h-[600px] flex flex-col items-center justify-center relative overflow-hidden">
+        
+        <!-- Arka plan grid pattern -->
+        <svg class="absolute inset-0 w-full h-full opacity-5" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+              <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#000" stroke-width="0.5"/>
+            </pattern>
+          </defs>
+          <rect width="100%" height="100%" fill="url(#grid)" />
+        </svg>
+
+        <!-- Ana SVG Şematik -->
+        <svg viewBox="0 0 800 500" class="w-full max-w-4xl h-auto relative z-10" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="energyFlow" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#3B82F6" stop-opacity="0.5"/>
+              <stop offset="50%" stop-color="#60A5FA" stop-opacity="1"/>
+              <stop offset="100%" stop-color="#3B82F6" stop-opacity="0.5"/>
+            </linearGradient>
+            <filter id="glow">
+              <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
+              <feMerge>
+                <feMergeNode in="coloredBlur"/>
+                <feMergeNode in="SourceGraphic"/>
+              </feMerge>
+            </filter>
+            <style>
+              @keyframes flow { 0% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: -20; } }
+              @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+              .energy-line { animation: flow 2s linear infinite; }
+              .pulse-circle { animation: pulse 1.5s ease-in-out infinite; }
+            </style>
+          </defs>
+
+          <!-- Trafo (Merkez Üst) -->
+          <g id="trafo">
+            <rect x="350" y="20" width="100" height="70" fill="#EF4444" stroke="#991B1B" stroke-width="2" rx="5"/>
+            <circle cx="400" cy="55" r="25" fill="none" stroke="#FCA5A5" stroke-width="2"/>
+            <text x="400" y="85" font-size="12" text-anchor="middle" fill="#991B1B" font-weight="bold">Trafo-A1</text>
+          </g>
+
+          <!-- Enerji Akış Çizgileri -->
+          <g id="energy-flows">
+            <!-- Sol: Sunucular -->
+            <line x1="400" y1="90" x2="150" y2="200" stroke="url(#energyFlow)" stroke-width="3" class="energy-line" stroke-dasharray="20"/>
+            <!-- Sağ: Soğutma -->
+            <line x1="400" y1="90" x2="650" y2="200" stroke="url(#energyFlow)" stroke-width="3" class="energy-line" stroke-dasharray="20"/>
+            <!-- Alt: UPS -->
+            <line x1="400" y1="90" x2="400" y2="350" stroke="url(#energyFlow)" stroke-width="3" class="energy-line" stroke-dasharray="20"/>
+          </g>
+
+          <!-- Sunucu Rafları (Sol) -->
+          <g id="servers">
+            <rect x="80" y="180" width="140" height="120" fill="#3B82F6" stroke="#1E40AF" stroke-width="2" rx="5" opacity="0.1"/>
+            <text x="150" y="170" font-size="13" text-anchor="middle" fill="#1E40AF" font-weight="bold">Sunucu Rafları</text>
+            
+            <!-- Sunucu Birimleri -->
+            <rect x="95" y="195" width="110" height="25" fill="#60A5FA" stroke="#1E40AF" stroke-width="1.5" rx="3" class="pulse-circle"/>
+            <text x="150" y="214" font-size="11" text-anchor="middle" fill="white" font-weight="bold">Server-01</text>
+            
+            <rect x="95" y="230" width="110" height="25" fill="#60A5FA" stroke="#1E40AF" stroke-width="1.5" rx="3" class="pulse-circle" style="animation-delay: 0.2s;"/>
+            <text x="150" y="249" font-size="11" text-anchor="middle" fill="white" font-weight="bold">Server-02</text>
+            
+            <rect x="95" y="265" width="110" height="25" fill="#60A5FA" stroke="#1E40AF" stroke-width="1.5" rx="3" class="pulse-circle" style="animation-delay: 0.4s;"/>
+            <text x="150" y="284" font-size="11" text-anchor="middle" fill="white" font-weight="bold">Server-03</text>
+          </g>
+
+          <!-- Soğutma Sistemi (Sağ) -->
+          <g id="cooling">
+            <rect x="580" y="180" width="140" height="120" fill="#10B981" stroke="#065F46" stroke-width="2" rx="5" opacity="0.1"/>
+            <text x="650" y="170" font-size="13" text-anchor="middle" fill="#065F46" font-weight="bold">Soğutma (HVAC)</text>
+            
+            <!-- HVAC Üniteler -->
+            <ellipse cx="650" cy="210" rx="50" ry="25" fill="#34D399" stroke="#065F46" stroke-width="1.5" class="pulse-circle"/>
+            <text x="650" y="220" font-size="11" text-anchor="middle" fill="white" font-weight="bold">HVAC-1</text>
+            
+            <ellipse cx="650" cy="260" rx="50" ry="25" fill="#34D399" stroke="#065F46" stroke-width="1.5" rx="3" class="pulse-circle" style="animation-delay: 0.3s;"/>
+            <text x="650" y="270" font-size="11" text-anchor="middle" fill="white" font-weight="bold">HVAC-2</text>
+          </g>
+
+          <!-- UPS ve Batarya (Alt) -->
+          <g id="ups">
+            <rect x="320" y="370" width="160" height="80" fill="#F59E0B" stroke="#92400E" stroke-width="2" rx="5" opacity="0.1"/>
+            <text x="400" y="360" font-size="13" text-anchor="middle" fill="#92400E" font-weight="bold">UPS & Batarya</text>
+            
+            <!-- UPS Birimleri -->
+            <rect x="335" y="385" width="65" height="35" fill="#FBBF24" stroke="#92400E" stroke-width="1.5" rx="3" class="pulse-circle"/>
+            <text x="367" y="407" font-size="10" text-anchor="middle" fill="white" font-weight="bold">UPS-01</text>
+            
+            <rect x="410" y="385" width="65" height="35" fill="#FBBF24" stroke="#92400E" stroke-width="1.5" rx="3" class="pulse-circle" style="animation-delay: 0.25s;"/>
+            <text x="442" y="407" font-size="10" text-anchor="middle" fill="white" font-weight="bold">Batarya</text>
+          </g>
+
+          <!-- Sensör Paneli (Sağ Üst) -->
+          <g id="sensor-panel">
+            <rect x="600" y="20" width="180" height="90" fill="white" stroke="#8B5CF6" stroke-width="1.5" rx="5" opacity="0.95"/>
+            <text x="690" y="35" font-size="11" text-anchor="middle" fill="#6D28D9" font-weight="bold">Sensörler</text>
+            
+            <!-- Sıcaklık -->
+            <circle cx="620" cy="55" r="6" fill="#8B5CF6"/>
+            <text x="635" y="58" font-size="9" fill="#374151">Sıcaklık: 23.4°C</text>
+            
+            <!-- Nem -->
+            <circle cx="620" cy="75" r="6" fill="#8B5CF6"/>
+            <text x="635" y="78" font-size="9" fill="#374151">Nem: 45%</text>
+            
+            <!-- Basınç -->
+            <circle cx="620" cy="95" r="6" fill="#8B5CF6"/>
+            <text x="635" y="98" font-size="9" fill="#374151">Basınç: 1013mb</text>
+          </g>
+
+          <!-- Durum Göstergeleri -->
+          <g id="status-indicators">
+            <circle cx="400" cy="450" r="8" fill="#10B981"/>
+            <text x="420" y="455" font-size="11" fill="#065F46" font-weight="bold">Sistem Aktif</text>
+          </g>
+        </svg>
+      </div>
+
+      <!-- İstatistikler -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="bg-white p-4 rounded-lg border border-blue-200 text-center">
+          <div class="text-2xl font-bold text-blue-600" data-live="power">87%</div>
+          <div class="text-xs text-gray-500 mt-1">Sunucu Yükü</div>
+        </div>
+        <div class="bg-white p-4 rounded-lg border border-green-200 text-center">
+          <div class="text-2xl font-bold text-green-600" data-live="room-temp">23.4°C</div>
+          <div class="text-xs text-gray-500 mt-1">Ortam Sıcaklığı</div>
+        </div>
+        <div class="bg-white p-4 rounded-lg border border-amber-200 text-center">
+          <div class="text-2xl font-bold text-amber-600">98%</div>
+          <div class="text-xs text-gray-500 mt-1">UPS Doluluk</div>
+        </div>
+        <div class="bg-white p-4 rounded-lg border border-purple-200 text-center">
+          <div class="text-2xl font-bold text-purple-600">12</div>
+          <div class="text-xs text-gray-500 mt-1">Bağlı Cihaz</div>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <!-- Twin: Harita -->
+  <template id="tpl-twin-harita">
+    <div class="space-y-6">
+      <!-- Başlık ve Filtre -->
+      <div class="flex justify-between items-start">
+        <div>
+          <h3 class="text-lg font-semibold text-gray-900">Sensör Haritası & Konumlar</h3>
+          <p class="text-sm text-gray-500 mt-1">Veri merkezi içerisindeki sensörlerin gerçek zamanlı konumları ve durumları</p>
+        </div>
+        <div class="flex gap-2">
+          <button class="px-3 py-1.5 text-xs font-medium border border-gray-200 rounded-lg text-gray-600 hover:bg-gray-50">Sıcaklık</button>
+          <button class="px-3 py-1.5 text-xs font-medium border border-gray-200 rounded-lg text-gray-600 hover:bg-gray-50 bg-blue-50 border-blue-200 text-blue-600">Nem</button>
+          <button class="px-3 py-1.5 text-xs font-medium border border-gray-200 rounded-lg text-gray-600 hover:bg-gray-50">Basınç</button>
+        </div>
+      </div>
+
+      <!-- Harita -->
+      <div class="bg-gradient-to-br from-slate-50 to-blue-50 rounded-2xl border border-blue-200 p-8 relative overflow-hidden">
+        <!-- Grid pattern arka plan -->
+        <svg class="absolute inset-0 w-full h-full opacity-5" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <pattern id="grid-map" width="40" height="40" patternUnits="userSpaceOnUse">
+              <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#000" stroke-width="0.5"/>
+            </pattern>
+          </defs>
+          <rect width="100%" height="100%" fill="url(#grid-map)" />
+        </svg>
+
+        <!-- Veri Merkezi Planı -->
+        <svg viewBox="0 0 1000 600" class="w-full h-auto relative z-10" xmlns="http://www.w3.org/2000/svg">
+          <!-- Oda Bölümleri -->
+          <defs>
+            <filter id="sensor-glow">
+              <feGaussianBlur stdDeviation="2" result="coloredBlur"/>
+              <feMerge>
+                <feMergeNode in="coloredBlur"/>
+                <feMergeNode in="SourceGraphic"/>
+              </feMerge>
+            </filter>
+          </defs>
+
+          <!-- Oda A (Sol Üst) -->
+          <rect x="50" y="50" width="250" height="200" fill="#F0F9FF" stroke="#0EA5E9" stroke-width="2" rx="5"/>
+          <text x="175" y="75" font-size="14" font-weight="bold" fill="#0369A1" text-anchor="middle">Oda A - Sunucular</text>
+
+          <!-- Oda B (Sağ Üst) -->
+          <rect x="350" y="50" width="250" height="200" fill="#F0FDF4" stroke="#10B981" stroke-width="2" rx="5"/>
+          <text x="475" y="75" font-size="14" font-weight="bold" fill="#065F46" text-anchor="middle">Oda B - Soğutma</text>
+
+          <!-- Oda C (Sol Alt) -->
+          <rect x="50" y="300" width="250" height="200" fill="#FEF3C7" stroke="#F59E0B" stroke-width="2" rx="5"/>
+          <text x="175" y="325" font-size="14" font-weight="bold" fill="#92400E" text-anchor="middle">Oda C - UPS & Batarya</text>
+
+          <!-- Oda D (Sağ Alt) -->
+          <rect x="350" y="300" width="250" height="200" fill="#FAF5FF" stroke="#A855F7" stroke-width="2" rx="5"/>
+          <text x="475" y="325" font-size="14" font-weight="bold" fill="#6B21A8" text-anchor="middle">Oda D - Oto. Yönetim</text>
+
+          <!-- Sensörler: Oda A -->
+          <circle cx="120" cy="120" r="15" fill="#3B82F6" filter="url(#sensor-glow)" class="sensor-point" data-value="45" data-label="A1"/>
+          <circle cx="230" cy="140" r="15" fill="#60A5FA" filter="url(#sensor-glow)" class="sensor-point" data-value="52" data-label="A2"/>
+          <circle cx="175" cy="230" r="15" fill="#3B82F6" filter="url(#sensor-glow)" class="sensor-point" data-value="48" data-label="A3"/>
+
+          <!-- Sensörler: Oda B -->
+          <circle cx="420" cy="130" r="15" fill="#10B981" filter="url(#sensor-glow)" class="sensor-point" data-value="62" data-label="B1"/>
+          <circle cx="530" cy="150" r="15" fill="#34D399" filter="url(#sensor-glow)" class="sensor-point" data-value="68" data-label="B2"/>
+
+          <!-- Sensörler: Oda C -->
+          <circle cx="130" cy="370" r="15" fill="#F59E0B" filter="url(#sensor-glow)" class="sensor-point" data-value="38" data-label="C1"/>
+          <circle cx="250" cy="390" r="15" fill="#FBBF24" filter="url(#sensor-glow)" class="sensor-point" data-value="42" data-label="C2"/>
+
+          <!-- Sensörler: Oda D -->
+          <circle cx="420" cy="380" r="15" fill="#A855F7" filter="url(#sensor-glow)" class="sensor-point" data-value="55" data-label="D1"/>
+          <circle cx="540" cy="360" r="15" fill="#D8B4FE" filter="url(#sensor-glow)" class="sensor-point" data-value="58" data-label="D2"/>
+
+          <!-- Koridor -->
+          <rect x="650" y="50" width="300" height="450" fill="#F9FAFB" stroke="#D1D5DB" stroke-width="2" rx="5"/>
+          <text x="800" y="75" font-size="12" fill="#6B7280" text-anchor="middle" font-style="italic">Koridor</text>
+
+          <!-- Sensörler: Koridor -->
+          <circle cx="720" cy="150" r="12" fill="#6B7280" filter="url(#sensor-glow)" class="sensor-point" data-value="48" data-label="K1"/>
+          <circle cx="880" cy="200" r="12" fill="#9CA3AF" filter="url(#sensor-glow)" class="sensor-point" data-value="50" data-label="K2"/>
+          <circle cx="800" cy="350" r="12" fill="#6B7280" filter="url(#sensor-glow)" class="sensor-point" data-value="46" data-label="K3"/>
+
+          <!-- Efsane -->
+          <g id="legend" transform="translate(680, 520)">
+            <text x="0" y="0" font-size="11" fill="#4B5563" font-weight="bold">Sıcaklık Aralıkları (°C):</text>
+            <rect x="0" y="8" width="12" height="12" fill="#3B82F6" rx="2"/>
+            <text x="16" y="18" font-size="10" fill="#6B7280">&lt;45°C (Normal)</text>
+            
+            <rect x="150" y="8" width="12" height="12" fill="#FBBF24" rx="2"/>
+            <text x="166" y="18" font-size="10" fill="#6B7280">45-55°C (Uyarı)</text>
+            
+            <rect x="0" y="28" width="12" height="12" fill="#EF4444" rx="2"/>
+            <text x="16" y="38" font-size="10" fill="#6B7280">&gt;55°C (Kritik)</text>
+          </g>
+        </svg>
+      </div>
+
+      <!-- Sensör Detayları Tablosu -->
+      <div class="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+        <div class="p-4 border-b border-gray-100 bg-gray-50/50">
+          <h3 class="font-semibold text-gray-900">Gerçek Zamanlı Sensör Verileri</h3>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="border-b border-gray-100 bg-gray-50">
+              <tr>
+                <th class="px-6 py-3 text-gray-500 font-medium">Sensör ID</th>
+                <th class="px-6 py-3 text-gray-500 font-medium">Konum</th>
+                <th class="px-6 py-3 text-gray-500 font-medium">Nem %</th>
+                <th class="px-6 py-3 text-gray-500 font-medium">Sıcaklık °C</th>
+                <th class="px-6 py-3 text-gray-500 font-medium">Basınç mb</th>
+                <th class="px-6 py-3 text-gray-500 font-medium">Durum</th>
+                <th class="px-6 py-3 text-gray-500 font-medium">Son Güncelleme</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-50">
+              <tr class="hover:bg-gray-50/50">
+                <td class="px-6 py-4 font-medium text-gray-900">A1</td>
+                <td class="px-6 py-4 text-gray-600">Oda A - Sunucu Rampası 1</td>
+                <td class="px-6 py-4 text-gray-600">45%</td>
+                <td class="px-6 py-4"><span class="font-medium text-blue-600">22.3°C</span></td>
+                <td class="px-6 py-4 text-gray-600">1013.2</td>
+                <td class="px-6 py-4"><span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-50 text-green-700">Aktif</span></td>
+                <td class="px-6 py-4 text-xs text-gray-400">6 saniye önce</td>
+              </tr>
+              <tr class="hover:bg-gray-50/50">
+                <td class="px-6 py-4 font-medium text-gray-900">A2</td>
+                <td class="px-6 py-4 text-gray-600">Oda A - Sunucu Rampası 2</td>
+                <td class="px-6 py-4 text-gray-600">48%</td>
+                <td class="px-6 py-4"><span class="font-medium text-amber-600">28.5°C</span></td>
+                <td class="px-6 py-4 text-gray-600">1013.1</td>
+                <td class="px-6 py-4"><span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-yellow-50 text-yellow-700">Uyarı</span></td>
+                <td class="px-6 py-4 text-xs text-gray-400">3 saniye önce</td>
+              </tr>
+              <tr class="hover:bg-gray-50/50">
+                <td class="px-6 py-4 font-medium text-gray-900">B1</td>
+                <td class="px-6 py-4 text-gray-600">Oda B - HVAC Ünitesi 1</td>
+                <td class="px-6 py-4 text-gray-600">52%</td>
+                <td class="px-6 py-4"><span class="font-medium text-blue-600">18.2°C</span></td>
+                <td class="px-6 py-4 text-gray-600">1013.5</td>
+                <td class="px-6 py-4"><span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-50 text-green-700">Aktif</span></td>
+                <td class="px-6 py-4 text-xs text-gray-400">7 saniye önce</td>
+              </tr>
+              <tr class="hover:bg-gray-50/50">
+                <td class="px-6 py-4 font-medium text-gray-900">C1</td>
+                <td class="px-6 py-4 text-gray-600">Oda C - UPS Bölgesi</td>
+                <td class="px-6 py-4 text-gray-600">38%</td>
+                <td class="px-6 py-4"><span class="font-medium text-blue-600">20.1°C</span></td>
+                <td class="px-6 py-4 text-gray-600">1013.0</td>
+                <td class="px-6 py-4"><span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-50 text-green-700">Aktif</span></td>
+                <td class="px-6 py-4 text-xs text-gray-400">4 saniye önce</td>
+              </tr>
+              <tr class="hover:bg-gray-50/50">
+                <td class="px-6 py-4 font-medium text-gray-900">D1</td>
+                <td class="px-6 py-4 text-gray-600">Oda D - Yönetim Sistemi</td>
+                <td class="px-6 py-4 text-gray-600">55%</td>
+                <td class="px-6 py-4"><span class="font-medium text-amber-600">25.8°C</span></td>
+                <td class="px-6 py-4 text-gray-600">1012.9</td>
+                <td class="px-6 py-4"><span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-50 text-green-700">Aktif</span></td>
+                <td class="px-6 py-4 text-xs text-gray-400">5 saniye önce</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- İstatistikler -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="bg-gradient-to-br from-blue-50 to-blue-100 p-5 rounded-xl border border-blue-200">
+          <div class="text-xs text-blue-600 font-medium mb-1">Ortalama Nem</div>
+          <div class="text-2xl font-bold text-blue-900">48.2%</div>
+          <div class="text-xs text-blue-600 mt-1">Optimal aralık</div>
+        </div>
+        <div class="bg-gradient-to-br from-emerald-50 to-emerald-100 p-5 rounded-xl border border-emerald-200">
+          <div class="text-xs text-emerald-600 font-medium mb-1">Ort. Sıcaklık</div>
+          <div class="text-2xl font-bold text-emerald-900">23.4°C</div>
+          <div class="text-xs text-emerald-600 mt-1">Normal seviye</div>
+        </div>
+        <div class="bg-gradient-to-br from-amber-50 to-amber-100 p-5 rounded-xl border border-amber-200">
+          <div class="text-xs text-amber-600 font-medium mb-1">Uyarı Sayısı</div>
+          <div class="text-2xl font-bold text-amber-900">1</div>
+          <div class="text-xs text-amber-600 mt-1">A2 sensöründe</div>
+        </div>
+        <div class="bg-gradient-to-br from-purple-50 to-purple-100 p-5 rounded-xl border border-purple-200">
+          <div class="text-xs text-purple-600 font-medium mb-1">Aktif Sensörler</div>
+          <div class="text-2xl font-bold text-purple-900">9/9</div>
+          <div class="text-xs text-purple-600 mt-1">Tümü çalışıyor</div>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <!-- Twin: Bakım -->
+  <template id="tpl-twin-bakim">
+    <div class="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+      <div class="p-4 border-b border-gray-100 bg-gray-50/50">
+        <h3 class="font-semibold text-gray-900">Bakım Takvimi</h3>
+      </div>
+      <div class="divide-y divide-gray-50">
+        <div class="px-6 py-4 flex justify-between items-center hover:bg-gray-50/50">
+          <div>
+            <div class="font-medium text-gray-900">Motor-A1</div>
+            <div class="text-sm text-gray-400">Periyodik Bakım</div>
+          </div>
+          <span class="text-xs px-3 py-1 rounded-full bg-yellow-50 text-yellow-700 font-medium">15 Nisan 2026</span>
+        </div>
+        <div class="px-6 py-4 flex justify-between items-center hover:bg-gray-50/50">
+          <div>
+            <div class="font-medium text-gray-900">Trafo-B2</div>
+            <div class="text-sm text-gray-400">Yıllık Kontrol</div>
+          </div>
+          <span class="text-xs px-3 py-1 rounded-full bg-blue-50 text-blue-700 font-medium">22 Nisan 2026</span>
+        </div>
+        <div class="px-6 py-4 flex justify-between items-center hover:bg-gray-50/50">
+          <div>
+            <div class="font-medium text-gray-900">HVAC-03</div>
+            <div class="text-sm text-gray-400">Filtre Değişimi</div>
+          </div>
+          <span class="text-xs px-3 py-1 rounded-full bg-green-50 text-green-700 font-medium">30 Nisan 2026</span>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <!-- Analysis: Trendler -->
+  <template id="tpl-analysis-trendler">
+    <div class="space-y-6">
+      <!-- İstatistik Kartları -->
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div class="bg-gradient-to-br from-blue-50 to-blue-100 p-5 rounded-xl border border-blue-200 shadow-sm">
+          <div class="flex justify-between items-start mb-3">
+            <div class="text-sm text-blue-600 font-medium">Ort. Güç Tüketimi</div>
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" class="text-blue-400"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+          </div>
+          <div class="text-2xl font-bold text-blue-900">38.2 kW</div>
+          <div class="text-xs text-blue-600 mt-2">↓ %3.5 geçen aydan</div>
+        </div>
+        <div class="bg-gradient-to-br from-emerald-50 to-emerald-100 p-5 rounded-xl border border-emerald-200 shadow-sm">
+          <div class="flex justify-between items-start mb-3">
+            <div class="text-sm text-emerald-600 font-medium">Verimlilik Endeksi</div>
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" class="text-emerald-400"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z"/></svg>
+          </div>
+          <div class="text-2xl font-bold text-emerald-900">94.3%</div>
+          <div class="text-xs text-emerald-600 mt-2">↑ %1.2 optimal seviye</div>
+        </div>
+        <div class="bg-gradient-to-br from-orange-50 to-orange-100 p-5 rounded-xl border border-orange-200 shadow-sm">
+          <div class="flex justify-between items-start mb-3">
+            <div class="text-sm text-orange-600 font-medium">Pik Saatler</div>
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" class="text-orange-400"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          </div>
+          <div class="text-2xl font-bold text-orange-900">09:00-11:00</div>
+          <div class="text-xs text-orange-600 mt-2">52.1 kW max tüketim</div>
+        </div>
+        <div class="bg-gradient-to-br from-purple-50 to-purple-100 p-5 rounded-xl border border-purple-200 shadow-sm">
+          <div class="flex justify-between items-start mb-3">
+            <div class="text-sm text-purple-600 font-medium">Anomali Sayısı</div>
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" class="text-purple-400"><circle cx="12" cy="12" r="10"/><polyline points="12 8 12 12 12 16"/><circle cx="12" cy="8" r="1" fill="currentColor"/></svg>
+          </div>
+          <div class="text-2xl font-bold text-purple-900">2 Tane</div>
+          <div class="text-xs text-purple-600 mt-2">Son 7 gün içinde</div>
+        </div>
+      </div>
+
+      <!-- Grafikler -->
+      <div class="bg-white p-6 rounded-xl border border-gray-100 shadow-sm">
+        <div class="flex justify-between items-center mb-8">
+          <h3 class="text-lg font-bold text-gray-900">Isı ve Güç Trendleri</h3>
+          <div class="flex space-x-2">
+            <button class="flex items-center space-x-2 px-3 py-1.5 border border-gray-200 rounded-lg text-sm text-gray-600 hover:bg-gray-50">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              <span>Son 30 Gün</span>
+            </button>
+            <button class="bg-blue-600 text-white px-4 py-1.5 rounded-lg text-sm font-medium hover:bg-blue-700">Filtrele</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+          <div class="h-64 rounded-xl bg-gradient-to-b from-gray-50 to-gray-25 border border-gray-200 flex items-end justify-between p-4 space-x-0.5">
+            <div class="flex-1 h-32 bg-blue-400 rounded-t-lg opacity-70 hover:opacity-100 transition"></div>
+            <div class="flex-1 h-40 bg-blue-500 rounded-t-lg opacity-70 hover:opacity-100 transition"></div>
+            <div class="flex-1 h-48 bg-blue-600 rounded-t-lg opacity-70 hover:opacity-100 transition"></div>
+            <div class="flex-1 h-36 bg-blue-500 rounded-t-lg opacity-70 hover:opacity-100 transition"></div>
+            <div class="flex-1 h-44 bg-blue-400 rounded-t-lg opacity-70 hover:opacity-100 transition"></div>
+            <div class="flex-1 h-40 bg-blue-500 rounded-t-lg opacity-70 hover:opacity-100 transition"></div>
+            <div class="flex-1 h-38 bg-blue-600 rounded-t-lg opacity-70 hover:opacity-100 transition"></div>
+          </div>
+          <div class="space-y-3">
+            <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+              <span class="text-sm text-gray-600">Min Sıcaklık</span>
+              <div class="text-xl font-bold text-gray-900">18.5°C</div>
+            </div>
+            <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+              <span class="text-sm text-gray-600">Max Sıcaklık</span>
+              <div class="text-xl font-bold text-gray-900">32.2°C</div>
+            </div>
+            <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+              <span class="text-sm text-gray-600">Ort. Sıcaklık</span>
+              <div class="text-xl font-bold text-gray-900">25.1°C</div>
+            </div>
+            <div class="flex items-center justify-between p-3 bg-blue-50 rounded-lg border border-blue-200">
+              <span class="text-sm text-blue-600 font-medium">Sıcaklık Değişimi</span>
+              <div class="text-xl font-bold text-blue-600">↑ 1.8°C</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Anomali Uyarıları -->
+      <div class="bg-white p-6 rounded-xl border border-gray-100 shadow-sm">
+        <h3 class="text-base font-bold text-gray-900 mb-4">Son Anomaliler</h3>
+        <div class="space-y-2">
+          <div class="flex items-center p-3 bg-red-50 border border-red-200 rounded-lg">
+            <div class="w-2 h-2 bg-red-500 rounded-full mr-3"></div>
+            <div class="flex-1">
+              <div class="text-sm font-medium text-red-900">Anormal Güç Çekişi</div>
+              <div class="text-xs text-red-700">Soğutma sistemi - 18 Nisan 14:32</div>
+            </div>
+          </div>
+          <div class="flex items-center p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
+            <div class="w-2 h-2 bg-yellow-500 rounded-full mr-3"></div>
+            <div class="flex-1">
+              <div class="text-sm font-medium text-yellow-900">Sıcaklık Sapması</div>
+              <div class="text-xs text-yellow-700">Oda A - 16 Nisan 09:15</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <!-- Analysis: Kıyaslama -->
+  <template id="tpl-analysis-kiyaslama">
+    <div class="space-y-6">
+      <div class="bg-white p-6 rounded-xl border border-gray-100 shadow-sm">
+        <h3 class="text-lg font-bold text-gray-900 mb-6">Periyot Kıyaslaması</h3>
+        <div class="grid grid-cols-3 gap-6 mb-8">
+          <div class="border border-gray-100 rounded-xl p-5">
+            <div class="text-sm text-gray-400">Bu Ay</div>
+            <div class="text-2xl font-bold text-gray-900 mt-1">4,821 kWh</div>
+            <div class="text-xs mt-1 text-green-600">↑ %2.1 geçen aydan</div>
+          </div>
+          <div class="border border-green-100 rounded-xl p-5 bg-green-50">
+            <div class="text-sm text-green-600 font-medium">Geçen Ay</div>
+            <div class="text-2xl font-bold text-green-900 mt-1">4,720 kWh</div>
+            <div class="text-xs mt-1 text-green-600 font-semibold">Referans</div>
+          </div>
+          <div class="border border-gray-100 rounded-xl p-5">
+            <div class="text-sm text-gray-400">Yıl Başından Beri</div>
+            <div class="text-2xl font-bold text-gray-900 mt-1">52,340 kWh</div>
+            <div class="text-xs mt-1 text-green-600">↓ %5.3 hedeften</div>
+          </div>
+        </div>
+        <div class="h-56 bg-gradient-to-b from-gray-50 to-gray-25 rounded-xl border border-gray-200 flex items-end justify-between p-6 space-x-1">
+          <div class="flex-1 flex flex-col items-center">
+            <div class="w-full h-32 bg-blue-400 rounded-t opacity-70 mb-2"></div>
+            <span class="text-xs text-gray-500">Nis</span>
+          </div>
+          <div class="flex-1 flex flex-col items-center">
+            <div class="w-full h-40 bg-blue-500 rounded-t opacity-70 mb-2"></div>
+            <span class="text-xs text-gray-500">May</span>
+          </div>
+          <div class="flex-1 flex flex-col items-center">
+            <div class="w-full h-28 bg-emerald-400 rounded-t opacity-70 mb-2"></div>
+            <span class="text-xs text-gray-500">Haz</span>
+          </div>
+          <div class="flex-1 flex flex-col items-center">
+            <div class="w-full h-36 bg-blue-400 rounded-t opacity-70 mb-2"></div>
+            <span class="text-xs text-gray-500">Tem</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tavsiyeler -->
+      <div class="bg-white p-6 rounded-xl border border-gray-100 shadow-sm">
+        <h3 class="text-base font-bold text-gray-900 mb-4">Sistem Önerileri</h3>
+        <div class="space-y-3">
+          <div class="flex items-start p-4 bg-amber-50 border border-amber-200 rounded-lg">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="#D97706" viewBox="0 0 24 24" class="mr-3 mt-0.5 flex-shrink-0"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z"/><text x="50%" y="50%" text-anchor="middle" dy=".3em" font-size="14" fill="white">!</text></svg>
+            <div>
+              <div class="font-medium text-amber-900">09:00-11:00 saatlerinde yükü azaltın</div>
+              <p class="text-sm text-amber-800 mt-1">Pik saatlerde %15 enerji tasarrufu sağlayabilirsiniz</p>
+            </div>
+          </div>
+          <div class="flex items-start p-4 bg-blue-50 border border-blue-200 rounded-lg">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="#2563EB" viewBox="0 0 24 24" class="mr-3 mt-0.5 flex-shrink-0"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z"/></svg>
+            <div>
+              <div class="font-medium text-blue-900">Soğutma sistemini kontrol edin</div>
+              <p class="text-sm text-blue-800 mt-1">Sıcaklık sapması tespit edildi - bakım önerilir</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <!-- Analysis: Cihaz Bazlı -->
+  <template id="tpl-analysis-cihaz-bazli">
+    <div class="space-y-6">
+      <div class="bg-white p-6 rounded-xl border border-gray-100 shadow-sm">
+        <h3 class="text-lg font-bold text-gray-900 mb-6">Cihaz Bazlı Analiz</h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+          <!-- Pasta Grafiği -->
+          <div class="flex flex-col items-center justify-center">
+            <div class="relative w-48 h-48 rounded-full" style="background: conic-gradient(#8B5CF6 0deg 141.41deg, #3B82F6 141.41deg 259.23deg, #10B981 259.23deg 320.29deg, #F59E0B 320.29deg 347.23deg, #EC4899 347.23deg 354.92deg, #FB923C 354.92deg 357.30deg, #EF4444 357.30deg 360deg);">
+              <div class="absolute inset-0 flex items-center justify-center">
+                <div class="w-40 h-40 bg-white rounded-full flex items-center justify-center">
+                  <div class="text-center">
+                    <div class="text-2xl font-bold text-gray-900">250 kWh</div>
+                    <div class="text-xs text-gray-500">Saatlik Tüketim</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="mt-6 w-full space-y-2 text-sm">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center">
+                  <div class="w-3 h-3 rounded-full bg-purple-500 mr-2"></div>
+                  <span class="text-gray-600">Sunucu Grubu A</span>
+                </div>
+                <span class="font-semibold text-gray-900">98.42 kWh</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <div class="flex items-center">
+                  <div class="w-3 h-3 rounded-full bg-blue-500 mr-2"></div>
+                  <span class="text-gray-600">Sunucu Grubu B</span>
+                </div>
+                <span class="font-semibold text-gray-900">82.15 kWh</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <div class="flex items-center">
+                  <div class="w-3 h-3 rounded-full bg-emerald-500 mr-2"></div>
+                  <span class="text-gray-600">Soğutma Sistemi</span>
+                </div>
+                <span class="font-semibold text-gray-900">42.64 kWh</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <div class="flex items-center">
+                  <div class="w-3 h-3 rounded-full bg-amber-500 mr-2"></div>
+                  <span class="text-gray-600">UPS & Güç Kayıpları</span>
+                </div>
+                <span class="font-semibold text-gray-900">18.72 kWh</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <div class="flex items-center">
+                  <div class="w-3 h-3 rounded-full bg-pink-500 mr-2"></div>
+                  <span class="text-gray-600">Ağ Ekipmanları</span>
+                </div>
+                <span class="font-semibold text-gray-900">5.34 kWh</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <div class="flex items-center">
+                  <div class="w-3 h-3 rounded-full bg-orange-500 mr-2"></div>
+                  <span class="text-gray-600">Aydınlatma</span>
+                </div>
+                <span class="font-semibold text-gray-900">1.65 kWh</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <div class="flex items-center">
+                  <div class="w-3 h-3 rounded-full bg-red-500 mr-2"></div>
+                  <span class="text-gray-600">Diğer</span>
+                </div>
+                <span class="font-semibold text-gray-900">1.08 kWh</span>
+              </div>
+            </div>
+          </div>
+          
+          <!-- En Yüksek Tüketen Cihazlar -->
+          <div>
+            <h4 class="font-semibold text-gray-900 mb-4">En Yüksek Tüketen Cihazlar</h4>
+            <div class="space-y-3">
+              <div class="flex items-center p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition cursor-pointer">
+                <div class="flex-1">
+                  <div class="text-sm font-medium text-gray-900">Sunucu Grubu A</div>
+                  <div class="text-xs text-gray-500 mt-1">Durum: Çalışıyor</div>
+                </div>
+                <div class="text-right">
+                  <div class="text-lg font-bold text-purple-600">98.42 kWh</div>
+                  <div class="text-xs text-purple-500">%39.37</div>
+                </div>
+              </div>
+              <div class="flex items-center p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition cursor-pointer">
+                <div class="flex-1">
+                  <div class="text-sm font-medium text-gray-900">Sunucu Grubu B</div>
+                  <div class="text-xs text-gray-500 mt-1">Durum: Çalışıyor</div>
+                </div>
+                <div class="text-right">
+                  <div class="text-lg font-bold text-blue-600">82.15 kWh</div>
+                  <div class="text-xs text-blue-500">%32.86</div>
+                </div>
+              </div>
+              <div class="flex items-center p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition cursor-pointer">
+                <div class="flex-1">
+                  <div class="text-sm font-medium text-gray-900">Soğutma Sistemi</div>
+                  <div class="text-xs text-gray-500 mt-1">Durum: Optimize Edilmiş</div>
+                </div>
+                <div class="text-right">
+                  <div class="text-lg font-bold text-emerald-600">42.64 kWh</div>
+                  <div class="text-xs text-emerald-500">%17.06</div>
+                </div>
+              </div>
+              <div class="flex items-center p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition cursor-pointer">
+                <div class="flex-1">
+                  <div class="text-sm font-medium text-gray-900">UPS & Güç Kayıpları</div>
+                  <div class="text-xs text-gray-500 mt-1">Durum: Aktif</div>
+                </div>
+                <div class="text-right">
+                  <div class="text-lg font-bold text-amber-600">18.72 kWh</div>
+                  <div class="text-xs text-amber-500">%7.49</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cihaz Sağlık Durumu -->
+      <div class="bg-white p-6 rounded-xl border border-gray-100 shadow-sm">
+        <h3 class="text-base font-bold text-gray-900 mb-4">Cihaz Sağlık Durumu (Optimize Edilmiş Veri Seti)</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-gray-50 border-b border-gray-100">
+              <tr>
+                <th class="px-4 py-3 text-gray-500 font-medium">Cihaz Adı</th>
+                <th class="px-4 py-3 text-gray-500 font-medium">Tüketim (kWh)</th>
+                <th class="px-4 py-3 text-gray-500 font-medium">Durum</th>
+                <th class="px-4 py-3 text-gray-500 font-medium">Verimlilik</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-50">
+              <tr class="hover:bg-gray-50">
+                <td class="px-4 py-3 font-medium text-gray-900">Sunucu Grubu A</td>
+                <td class="px-4 py-3 text-gray-600">98.42 kWh</td>
+                <td class="px-4 py-3"><span class="px-2 py-1 text-xs font-medium bg-green-50 text-green-700 rounded">Sağlıklı</span></td>
+                <td class="px-4 py-3 text-gray-600">96%</td>
+              </tr>
+              <tr class="hover:bg-gray-50">
+                <td class="px-4 py-3 font-medium text-gray-900">Sunucu Grubu B</td>
+                <td class="px-4 py-3 text-gray-600">82.15 kWh</td>
+                <td class="px-4 py-3"><span class="px-2 py-1 text-xs font-medium bg-green-50 text-green-700 rounded">Sağlıklı</span></td>
+                <td class="px-4 py-3 text-gray-600">95%</td>
+              </tr>
+              <tr class="hover:bg-gray-50">
+                <td class="px-4 py-3 font-medium text-gray-900">Soğutma Sistemi (Optimize)</td>
+                <td class="px-4 py-3 text-gray-600">42.64 kWh</td>
+                <td class="px-4 py-3"><span class="px-2 py-1 text-xs font-medium bg-green-50 text-green-700 rounded">Sağlıklı</span></td>
+                <td class="px-4 py-3 text-gray-600">98%</td>
+              </tr>
+              <tr class="hover:bg-gray-50">
+                <td class="px-4 py-3 font-medium text-gray-900">UPS & Güç Kayıpları</td>
+                <td class="px-4 py-3 text-gray-600">18.72 kWh</td>
+                <td class="px-4 py-3"><span class="px-2 py-1 text-xs font-medium bg-green-50 text-green-700 rounded">Sağlıklı</span></td>
+                <td class="px-4 py-3 text-gray-600">97%</td>
+              </tr>
+              <tr class="hover:bg-gray-50">
+                <td class="px-4 py-3 font-medium text-gray-900">Ağ Ekipmanları (Düşük Gecikme)</td>
+                <td class="px-4 py-3 text-gray-600">5.34 kWh</td>
+                <td class="px-4 py-3"><span class="px-2 py-1 text-xs font-medium bg-green-50 text-green-700 rounded">Sağlıklı</span></td>
+                <td class="px-4 py-3 text-gray-600">99%</td>
+              </tr>
+              <tr class="hover:bg-gray-50">
+                <td class="px-4 py-3 font-medium text-gray-900">Aydınlatma & Güvenlik (Sensörlü)</td>
+                <td class="px-4 py-3 text-gray-600">1.65 kWh</td>
+                <td class="px-4 py-3"><span class="px-2 py-1 text-xs font-medium bg-green-50 text-green-700 rounded">Sağlıklı</span></td>
+                <td class="px-4 py-3 text-gray-600">100%</td>
+              </tr>
+              <tr class="hover:bg-gray-50">
+                <td class="px-4 py-3 font-medium text-gray-900">Diğer</td>
+                <td class="px-4 py-3 text-gray-600">1.08 kWh</td>
+                <td class="px-4 py-3"><span class="px-2 py-1 text-xs font-medium bg-green-50 text-green-700 rounded">Sağlıklı</span></td>
+                <td class="px-4 py-3 text-gray-600">100%</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+                <td class="px-4 py-3"><span class="px-2 py-1 text-xs font-medium bg-blue-50 text-blue-700 rounded">Standby</span></td>
+                <td class="px-4 py-3 text-gray-600">92%</td>
+                <td class="px-4 py-3 text-gray-600">12 gün önce</td>
+              </tr>
+              <tr class="hover:bg-gray-50">
+                <td class="px-4 py-3 font-medium text-gray-900">UPS Sistemi</td>
+                <td class="px-4 py-3"><span class="px-2 py-1 text-xs font-medium bg-green-50 text-green-700 rounded">Sağlıklı</span></td>
+                <td class="px-4 py-3 text-gray-600">98%</td>
+                <td class="px-4 py-3 text-gray-600">3 gün önce</td>
+              </tr>
+              <tr class="hover:bg-gray-50">
+                <td class="px-4 py-3 font-medium text-gray-900">Ağ Donanımları</td>
+                <td class="px-4 py-3"><span class="px-2 py-1 text-xs font-medium bg-green-50 text-green-700 rounded">Sağlıklı</span></td>
+                <td class="px-4 py-3 text-gray-600">99%</td>
+                <td class="px-4 py-3 text-gray-600">1 gün önce</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <!-- Analysis: AI -->
+  <template id="tpl-analysis-ai">
+    <div class="space-y-6">
+      <div class="ai-gradient p-8 rounded-2xl text-white shadow-xl relative overflow-hidden">
+        <div class="relative z-10">
+          <div class="flex items-center space-x-2 mb-2">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="#FBBF24" stroke="#FBBF24" stroke-width="1"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            <span class="text-indigo-200 text-sm font-semibold tracking-wider uppercase">Yapay Zeka Tahmin Motoru</span>
+          </div>
+          <h2 class="text-3xl font-bold mb-4">Gelecek 7 Gün Enerji Projeksiyonu</h2>
+          <p class="text-indigo-100 max-w-md opacity-80">Gelişmiş LSTM algoritmamız, son 3 aylık verilerinizi analiz ederek gelecek hafta için %94 tutarlılıkla tüketim öngörüsü oluşturdu.</p>
+          <div class="mt-8 flex space-x-8">
+            <div>
+              <div class="text-indigo-300 text-sm">Tahmini Tasarruf</div>
+              <div class="text-2xl font-bold text-green-400">~12.4%</div>
+            </div>
+            <div>
+              <div class="text-indigo-300 text-sm">Risk Skoru</div>
+              <div class="text-2xl font-bold text-yellow-400">Düşük</div>
+            </div>
+          </div>
+        </div>
+        <svg class="absolute right-0 bottom-0 top-0 h-full opacity-20 pointer-events-none" viewBox="0 0 200 100" fill="none" stroke="white" stroke-width="2">
+          <path d="M0,80 Q40,70 80,40 T160,20 T200,60" stroke-dasharray="5,5"/>
+          <circle cx="80" cy="40" r="4" fill="white"/>
+          <circle cx="160" cy="20" r="4" fill="#FBBF24"/>
+        </svg>
+      </div>
+
+      <!-- 7 Günlük Tahmin -->
+      <div class="bg-white p-6 rounded-xl border border-gray-100 shadow-sm">
+        <h3 class="text-lg font-bold text-gray-900 mb-6">Haftalık Enerji Tahmini</h3>
+        <div class="overflow-x-auto">
+          <div class="flex gap-4 pb-2 min-w-max">
+            <div class="flex-1 min-w-max bg-gradient-to-b from-blue-50 to-blue-25 p-4 rounded-lg border border-blue-100 text-center">
+              <div class="text-xs font-medium text-blue-600 mb-2">Pazartesi</div>
+              <div class="h-20 flex items-end justify-center mb-2">
+                <div class="w-8 h-16 bg-blue-500 rounded-t-lg opacity-80"></div>
+              </div>
+              <div class="text-sm font-bold text-gray-900">42.1 kWh</div>
+              <div class="text-xs text-blue-600 mt-1">↑ %3.2</div>
+            </div>
+            <div class="flex-1 min-w-max bg-gradient-to-b from-blue-50 to-blue-25 p-4 rounded-lg border border-blue-100 text-center">
+              <div class="text-xs font-medium text-blue-600 mb-2">Salı</div>
+              <div class="h-20 flex items-end justify-center mb-2">
+                <div class="w-8 h-20 bg-blue-500 rounded-t-lg opacity-80"></div>
+              </div>
+              <div class="text-sm font-bold text-gray-900">40.8 kWh</div>
+              <div class="text-xs text-blue-600 mt-1">↓ %1.1</div>
+            </div>
+            <div class="flex-1 min-w-max bg-gradient-to-b from-emerald-50 to-emerald-25 p-4 rounded-lg border border-emerald-100 text-center">
+              <div class="text-xs font-medium text-emerald-600 mb-2">Çarşamba</div>
+              <div class="h-20 flex items-end justify-center mb-2">
+                <div class="w-8 h-12 bg-emerald-500 rounded-t-lg opacity-80"></div>
+              </div>
+              <div class="text-sm font-bold text-gray-900">36.5 kWh</div>
+              <div class="text-xs text-emerald-600 mt-1">↓ %12.8</div>
+            </div>
+            <div class="flex-1 min-w-max bg-gradient-to-b from-blue-50 to-blue-25 p-4 rounded-lg border border-blue-100 text-center">
+              <div class="text-xs font-medium text-blue-600 mb-2">Perşembe</div>
+              <div class="h-20 flex items-end justify-center mb-2">
+                <div class="w-8 h-16 bg-blue-500 rounded-t-lg opacity-80"></div>
+              </div>
+              <div class="text-sm font-bold text-gray-900">41.2 kWh</div>
+              <div class="text-xs text-blue-600 mt-1">↑ %2.5</div>
+            </div>
+            <div class="flex-1 min-w-max bg-gradient-to-b from-amber-50 to-amber-25 p-4 rounded-lg border border-amber-100 text-center">
+              <div class="text-xs font-medium text-amber-600 mb-2">Cuma</div>
+              <div class="h-20 flex items-end justify-center mb-2">
+                <div class="w-8 h-14 bg-amber-500 rounded-t-lg opacity-80"></div>
+              </div>
+              <div class="text-sm font-bold text-gray-900">39.3 kWh</div>
+              <div class="text-xs text-amber-600 mt-1">↓ %4.3</div>
+            </div>
+            <div class="flex-1 min-w-max bg-gradient-to-b from-emerald-50 to-emerald-25 p-4 rounded-lg border border-emerald-100 text-center">
+              <div class="text-xs font-medium text-emerald-600 mb-2">Cumartesi</div>
+              <div class="h-20 flex items-end justify-center mb-2">
+                <div class="w-8 h-10 bg-emerald-500 rounded-t-lg opacity-80"></div>
+              </div>
+              <div class="text-sm font-bold text-gray-900">35.1 kWh</div>
+              <div class="text-xs text-emerald-600 mt-1">↓ %15.2</div>
+            </div>
+            <div class="flex-1 min-w-max bg-gradient-to-b from-emerald-50 to-emerald-25 p-4 rounded-lg border border-emerald-100 text-center">
+              <div class="text-xs font-medium text-emerald-600 mb-2">Pazar</div>
+              <div class="h-20 flex items-end justify-center mb-2">
+                <div class="w-8 h-8 bg-emerald-500 rounded-t-lg opacity-80"></div>
+              </div>
+              <div class="text-sm font-bold text-gray-900">33.8 kWh</div>
+              <div class="text-xs text-emerald-600 mt-1">↓ %18.5</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- AI Önerileri -->
+      <div class="bg-white p-6 rounded-xl border border-gray-100 shadow-sm">
+        <h3 class="text-lg font-bold text-gray-900 mb-6">Akıllı Sistem Önerileri</h3>
+        <div class="space-y-3">
+          <div class="flex items-start p-4 bg-green-50 border border-green-200 rounded-lg hover:shadow-md transition">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="#059669" class="mr-3 mt-0.5 flex-shrink-0"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+            <div class="flex-1">
+              <div class="font-semibold text-green-900">Pik Saatlerin Yeniden Planlanması</div>
+              <p class="text-sm text-green-800 mt-1">Çarşamba ve Pazar günleri daha düşük yüke sahip. Bu günlerde yoğun işlemler yapabilirsiniz.</p>
+            </div>
+          </div>
+          <div class="flex items-start p-4 bg-amber-50 border border-amber-200 rounded-lg hover:shadow-md transition">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="#D97706" class="mr-3 mt-0.5 flex-shrink-0"><circle cx="12" cy="12" r="10"/><path d="M12 7v5l3.54 2.12" stroke="white" stroke-width="2" fill="none"/></svg>
+            <div class="flex-1">
+              <div class="font-semibold text-amber-900">Soğutma Sistemi Bakımı</div>
+              <p class="text-sm text-amber-800 mt-1">Verimlilik haritası Soğutma-B'de düşüş gösteriyor. Perşembe günü bir bakım saati planlayın.</p>
+            </div>
+          </div>
+          <div class="flex items-start p-4 bg-blue-50 border border-blue-200 rounded-lg hover:shadow-md transition">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="#2563EB" class="mr-3 mt-0.5 flex-shrink-0"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm3.5-9c.83 0 1.5-.67 1.5-1.5S16.33 8 15.5 8 14 8.67 14 9.5s.67 1.5 1.5 1.5zm-7 0c.83 0 1.5-.67 1.5-1.5S9.33 8 8.5 8 7 8.67 7 9.5 7.67 11 8.5 11zm3.5 6.5c2.33 0 4.31-1.46 5.11-3.5H6.89c.8 2.04 2.78 3.5 5.11 3.5z"/></svg>
+            <div class="flex-1">
+              <div class="font-semibold text-blue-900">Otomasyonun Aktifleştirilmesi</div>
+              <p class="text-sm text-blue-800 mt-1">Yapay zeka modelimiz %18.5 tasarruf öngörüyor. Otomatik enerji yönetimini etkinleştirmeyi düşünün.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <!-- Reports: Arşiv (dinamik – JavaScript tarafından doldurulur) -->
+  <template id="tpl-reports-arsiv">
+    <div id="reports-archive" class="space-y-4">
+      <!-- Yükleniyor mesajı -->
+      <div id="reports-loading" class="bg-white rounded-xl border border-gray-100 shadow-sm p-12 flex flex-col items-center text-gray-400">
+        <svg class="animate-spin mb-3" xmlns="http://www.w3.org/2000/svg" width="32" height="32" fill="none" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" stroke="#E5E7EB" stroke-width="3"/><path d="M12 2a10 10 0 0 1 10 10" stroke="#3B82F6" stroke-width="3" stroke-linecap="round"/></svg>
+        <span class="text-sm">Raporlar yükleniyor…</span>
+      </div>
+      <!-- Rapor listesi buraya eklenir -->
+      <div id="reports-list"></div>
+    </div>
+  </template>
+
+  <!-- Reports: Yeni -->
+  <template id="tpl-reports-yeni">
+    <div class="bg-white p-8 rounded-xl border border-gray-100 shadow-sm max-w-lg">
+      <h3 class="text-lg font-bold text-gray-900 mb-6">Yeni Rapor Oluştur</h3>
+      <div class="space-y-4">
+        <div>
+          <label class="text-sm text-gray-600 font-medium block mb-1">Rapor Türü</label>
+          <select id="new-report-type" class="w-full border border-gray-200 rounded-lg px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-100 bg-white">
+            <option value="sla">SLA İhlal Raporu (TXT + CSV)</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-sm text-gray-600 font-medium block mb-1">Saat Penceresi</label>
+          <input id="new-report-hours" type="number" min="1" max="720" value="168" class="w-full border border-gray-200 rounded-lg px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-100" />
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="text-sm text-gray-600 font-medium block mb-1">Fiyat Verisi</label>
+            <select id="new-report-price" class="w-full border border-gray-200 rounded-lg px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-100 bg-white"></select>
+          </div>
+          <div>
+            <label class="text-sm text-gray-600 font-medium block mb-1">İş Yükü Verisi</label>
+            <select id="new-report-workload" class="w-full border border-gray-200 rounded-lg px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-100 bg-white"></select>
+          </div>
+          <div class="md:col-span-2">
+            <label class="text-sm text-gray-600 font-medium block mb-1">Hava/Sıcaklık Verisi</label>
+            <select id="new-report-weather" class="w-full border border-gray-200 rounded-lg px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-100 bg-white"></select>
+          </div>
+        </div>
+        <button id="new-report-btn" class="w-full bg-blue-600 text-white py-2.5 rounded-lg font-semibold hover:bg-blue-700 transition-colors mt-2">Rapor Oluştur</button>
+        <div id="new-report-status" class="text-xs text-gray-500"></div>
+      </div>
+    </div>
+  </template>
+
+  <!-- Reports: Zamanlanmış -->
+  <template id="tpl-reports-zamanlanmis">
+    <div class="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+      <div class="p-4 border-b border-gray-100 bg-gray-50/50">
+        <h3 class="font-semibold text-gray-900">Zamanlanmış İşler</h3>
+      </div>
+      <div class="divide-y divide-gray-50">
+        <div class="px-6 py-4 flex justify-between items-center hover:bg-gray-50/50">
+          <div>
+            <div class="font-medium text-gray-900 text-sm">Haftalık Özet</div>
+            <div class="text-xs text-gray-400 mt-0.5">Her Pazartesi 08:00</div>
+          </div>
+          <span class="text-xs px-3 py-1 rounded-full bg-green-50 text-green-700 font-medium">Aktif</span>
+        </div>
+        <div class="px-6 py-4 flex justify-between items-center hover:bg-gray-50/50">
+          <div>
+            <div class="font-medium text-gray-900 text-sm">Aylık Enerji Raporu</div>
+            <div class="text-xs text-gray-400 mt-0.5">Her ayın 1'i, 09:00</div>
+          </div>
+          <span class="text-xs px-3 py-1 rounded-full bg-green-50 text-green-700 font-medium">Aktif</span>
+        </div>
+        <div class="px-6 py-4 flex justify-between items-center hover:bg-gray-50/50">
+          <div>
+            <div class="font-medium text-gray-900 text-sm">Alarm Özeti</div>
+            <div class="text-xs text-gray-400 mt-0.5">Günlük 18:00</div>
+          </div>
+          <span class="text-xs px-3 py-1 rounded-full bg-gray-100 text-gray-500 font-medium">Pasif</span>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <!-- ═══════════════════════════ RL Optimizasyon: Genel ═══ -->
+  <template id="tpl-rl-genel">
+    <div class="space-y-6">
+      <!-- Yüklenme göstergesi -->
+      <div id="rl-loading" class="bg-white rounded-xl border border-gray-100 p-12 flex flex-col items-center text-gray-400">
+        <svg class="animate-spin mb-3" xmlns="http://www.w3.org/2000/svg" width="32" height="32" fill="none" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="10" stroke="#E5E7EB" stroke-width="3"/>
+          <path d="M12 2a10 10 0 0 1 10 10" stroke="#3B82F6" stroke-width="3" stroke-linecap="round"/>
+        </svg>
+        <span class="text-sm">Model verileri yükleniyor…</span>
+      </div>
+      <!-- İçerik (JS tarafından doldurulur) -->
+      <div id="rl-genel-content" class="hidden space-y-6">
+        <!-- KPI kartları -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-white p-5 rounded-xl border border-gray-100 shadow-sm">
+            <div class="flex justify-between items-start mb-3">
+              <div class="p-2 rounded-lg bg-emerald-50 text-emerald-600">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+              </div>
+              <span id="rl-kpi-savings-badge" class="text-xs font-medium px-2 py-1 rounded-full bg-green-50 text-green-600"></span>
+            </div>
+            <div class="text-xs text-gray-400 mb-1">Tasarruf Oranı</div>
+            <div class="flex items-baseline"><span id="rl-kpi-savings-pct" class="text-2xl font-bold text-gray-900">—</span><span class="ml-1 text-gray-400 text-sm">%</span></div>
+          </div>
+          <div class="bg-white p-5 rounded-xl border border-gray-100 shadow-sm">
+            <div class="p-2 rounded-lg bg-blue-50 text-blue-600 mb-3 inline-block">
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="15" rx="2"/><polyline points="16 2 12 7 8 2"/></svg>
+            </div>
+            <div class="text-xs text-gray-400 mb-1">Model Maliyeti</div>
+            <div class="flex items-baseline"><span id="rl-kpi-model-cost" class="text-2xl font-bold text-gray-900">—</span><span class="ml-1 text-gray-400 text-sm">$</span></div>
+          </div>
+          <div class="bg-white p-5 rounded-xl border border-gray-100 shadow-sm">
+            <div class="p-2 rounded-lg bg-gray-100 text-gray-500 mb-3 inline-block">
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="15" rx="2"/><polyline points="16 2 12 7 8 2"/></svg>
+            </div>
+            <div class="text-xs text-gray-400 mb-1">Baseline Maliyeti</div>
+            <div class="flex items-baseline"><span id="rl-kpi-base-cost" class="text-2xl font-bold text-gray-900">—</span><span class="ml-1 text-gray-400 text-sm">$</span></div>
+          </div>
+          <div class="bg-white p-5 rounded-xl border border-gray-100 shadow-sm">
+            <div class="p-2 rounded-lg bg-orange-50 text-orange-600 mb-3 inline-block">
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            </div>
+            <div class="text-xs text-gray-400 mb-1">Ertelenen İş Yükü</div>
+            <div class="flex items-baseline"><span id="rl-kpi-deferred" class="text-2xl font-bold text-gray-900">—</span><span class="ml-1 text-gray-400 text-sm">kWh</span></div>
+          </div>
+        </div>
+
+        <!-- Aksiyon Dağılımı -->
+        <div class="bg-white p-6 rounded-xl border border-gray-100 shadow-sm">
+          <h3 class="text-base font-semibold text-gray-900 mb-5">Aksiyon Dağılımı</h3>
+          <div id="rl-action-bars" class="space-y-3"></div>
+        </div>
+
+        <!-- Maliyet Karşılaştırma - 24 saatlik -->
+        <div class="bg-white p-6 rounded-xl border border-gray-100 shadow-sm">
+          <h3 class="text-base font-semibold text-gray-900 mb-4">Saatlik Maliyet Karşılaştırması</h3>
+          <div class="flex items-center space-x-6 mb-4 text-xs text-gray-500">
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-blue-500 inline-block"></span>Model</span>
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-gray-300 inline-block"></span>Baseline</span>
+          </div>
+          <div class="h-48 w-full flex items-end justify-start gap-px overflow-x-auto" id="rl-cost-chart"></div>
+        </div>
+
+        <!-- Rapor bilgisi -->
+        <div class="text-xs text-gray-400 text-right" id="rl-report-name"></div>
+      </div>
+    </div>
+  </template>
+
+  <!-- ═══════════════════════════ RL Optimizasyon: Kararlar ═══ -->
+  <template id="tpl-rl-kararlar">
+    <div class="space-y-4">
+      <div id="rl-tbl-loading" class="bg-white rounded-xl border border-gray-100 p-12 flex flex-col items-center text-gray-400">
+        <svg class="animate-spin mb-3" xmlns="http://www.w3.org/2000/svg" width="32" height="32" fill="none" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="10" stroke="#E5E7EB" stroke-width="3"/>
+          <path d="M12 2a10 10 0 0 1 10 10" stroke="#3B82F6" stroke-width="3" stroke-linecap="round"/>
+        </svg>
+        <span class="text-sm">Karar tablosu yükleniyor…</span>
+      </div>
+      <div id="rl-tbl-content" class="hidden bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+        <div class="p-4 border-b border-gray-100 bg-gray-50/50 flex justify-between items-center">
+          <h3 class="font-semibold text-gray-900">Saatlik Karar Tablosu</h3>
+          <span id="rl-tbl-count" class="text-xs text-gray-400"></span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-gray-50 border-b border-gray-100">
+              <tr>
+                <th class="px-4 py-3 text-gray-500 font-medium">Saat</th>
+                <th class="px-4 py-3 text-gray-500 font-medium">Fiyat $/kWh</th>
+                <th class="px-4 py-3 text-gray-500 font-medium">Yük %</th>
+                <th class="px-4 py-3 text-gray-500 font-medium">Karar</th>
+                <th class="px-4 py-3 text-gray-500 font-medium">SoC</th>
+                <th class="px-4 py-3 text-gray-500 font-medium">Maliyet $</th>
+                <th class="px-4 py-3 text-gray-500 font-medium">Ertelenen kWh</th>
+              </tr>
+            </thead>
+            <tbody id="rl-tbl-body" class="divide-y divide-gray-50"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <!-- ═══════════════════════════ RL Optimizasyon: Batarya ═══ -->
+  <template id="tpl-rl-batarya">
+    <div class="space-y-6">
+      <div id="rl-bat-loading" class="bg-white rounded-xl border border-gray-100 p-12 flex flex-col items-center text-gray-400">
+        <svg class="animate-spin mb-3" xmlns="http://www.w3.org/2000/svg" width="32" height="32" fill="none" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="10" stroke="#E5E7EB" stroke-width="3"/>
+          <path d="M12 2a10 10 0 0 1 10 10" stroke="#3B82F6" stroke-width="3" stroke-linecap="round"/>
+        </svg>
+        <span class="text-sm">Batarya verileri yükleniyor…</span>
+      </div>
+      <div id="rl-bat-content" class="hidden space-y-6">
+        <!-- SoC çizgi grafiği (SVG tabanlı) -->
+        <div class="bg-white p-6 rounded-xl border border-gray-100 shadow-sm">
+          <h3 class="text-base font-semibold text-gray-900 mb-4">Batarya Doluluk Oranı (SoC)</h3>
+          <div class="relative h-48 w-full">
+            <svg id="rl-soc-svg" class="w-full h-full" viewBox="0 0 700 180" preserveAspectRatio="none">
+              <defs>
+                <linearGradient id="socGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#3B82F6" stop-opacity="0.25"/>
+                  <stop offset="100%" stop-color="#3B82F6" stop-opacity="0.03"/>
+                </linearGradient>
+              </defs>
+              <!-- Grid yatay çizgiler -->
+              <line x1="0" y1="36"  x2="700" y2="36"  stroke="#F3F4F6" stroke-width="1"/>
+              <line x1="0" y1="90"  x2="700" y2="90"  stroke="#F3F4F6" stroke-width="1"/>
+              <line x1="0" y1="144" x2="700" y2="144" stroke="#F3F4F6" stroke-width="1"/>
+              <!-- Alan & çizgi (JS tarafından doldurulur) -->
+              <path id="soc-area" fill="url(#socGrad)" d=""/>
+              <path id="soc-line" fill="none" stroke="#3B82F6" stroke-width="2" d=""/>
+            </svg>
+            <!-- Y ekseni etiketleri -->
+            <div class="absolute top-0 left-0 h-full flex flex-col justify-between text-[10px] text-gray-400 -translate-x-6 pointer-events-none">
+              <span>100%</span><span>75%</span><span>50%</span><span>25%</span><span>0%</span>
+            </div>
+          </div>
+        </div>
+        <!-- SoC istatistikleri -->
+        <div class="grid grid-cols-3 gap-4">
+          <div class="bg-white p-4 rounded-xl border border-gray-100 shadow-sm text-center">
+            <div class="text-xs text-gray-400 mb-1">Ort. SoC</div>
+            <div class="text-xl font-bold text-blue-600" id="rl-soc-avg">—</div>
+          </div>
+          <div class="bg-white p-4 rounded-xl border border-gray-100 shadow-sm text-center">
+            <div class="text-xs text-gray-400 mb-1">Min SoC</div>
+            <div class="text-xl font-bold text-red-500" id="rl-soc-min">—</div>
+          </div>
+          <div class="bg-white p-4 rounded-xl border border-gray-100 shadow-sm text-center">
+            <div class="text-xs text-gray-400 mb-1">Maks SoC</div>
+            <div class="text-xl font-bold text-emerald-600" id="rl-soc-max">—</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <!-- ═══════════════════════════ RL Optimizasyon: Grafik Üret ═══ -->
+  <template id="tpl-rl-grafik">
+    <div class="space-y-6">
+      <div class="bg-white p-6 rounded-xl border border-gray-100 shadow-sm">
+        <h3 class="text-base font-semibold text-gray-900 mb-4">Grafik Parametreleri</h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div>
+            <label class="text-sm text-gray-600 font-medium block mb-1">Saat Penceresi</label>
+            <input id="chart-hours" type="number" min="1" max="720" value="24" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-100" />
+            <div class="mt-2 flex gap-2">
+              <button data-hours="24" class="chart-hour-btn text-xs px-2 py-1 rounded bg-gray-100 hover:bg-gray-200">24s</button>
+              <button data-hours="168" class="chart-hour-btn text-xs px-2 py-1 rounded bg-gray-100 hover:bg-gray-200">168s</button>
+            </div>
+          </div>
+          <div>
+            <label class="text-sm text-gray-600 font-medium block mb-1">Fiyat Verisi</label>
+            <select id="chart-price" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white outline-none focus:ring-2 focus:ring-blue-100"></select>
+          </div>
+          <div>
+            <label class="text-sm text-gray-600 font-medium block mb-1">İş Yükü Verisi</label>
+            <select id="chart-workload" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white outline-none focus:ring-2 focus:ring-blue-100"></select>
+          </div>
+          <div>
+            <label class="text-sm text-gray-600 font-medium block mb-1">Hava/Sıcaklık Verisi</label>
+            <select id="chart-weather" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white outline-none focus:ring-2 focus:ring-blue-100"></select>
+          </div>
+        </div>
+        <div class="mt-5 flex items-center gap-3">
+          <button id="chart-generate-btn" class="bg-blue-600 text-white px-5 py-2 rounded-lg text-sm font-semibold hover:bg-blue-700 transition-colors">Grafiği Oluştur</button>
+          <span id="chart-status" class="text-xs text-gray-500"></span>
+        </div>
+      </div>
+
+      <div id="chart-summary" class="hidden grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="bg-white p-4 rounded-xl border border-gray-100 shadow-sm text-center">
+          <div class="text-xs text-gray-400 mb-1">Model Maliyeti</div>
+          <div id="chart-sum-model" class="text-xl font-bold text-gray-900">—</div>
+        </div>
+        <div class="bg-white p-4 rounded-xl border border-gray-100 shadow-sm text-center">
+          <div class="text-xs text-gray-400 mb-1">Baseline Maliyeti</div>
+          <div id="chart-sum-base" class="text-xl font-bold text-gray-900">—</div>
+        </div>
+        <div class="bg-white p-4 rounded-xl border border-gray-100 shadow-sm text-center">
+          <div class="text-xs text-gray-400 mb-1">Tasarruf Oranı</div>
+          <div id="chart-sum-save" class="text-xl font-bold text-emerald-600">—</div>
+        </div>
+      </div>
+
+      <div class="bg-white p-4 rounded-xl border border-gray-100 shadow-sm">
+        <img id="chart-image" alt="AI Grafik Çıktısı" class="w-full rounded-lg border border-gray-100 hidden" />
+        <div id="chart-placeholder" class="h-56 rounded-lg bg-gray-50 border border-dashed border-gray-200 flex items-center justify-center text-gray-400 text-sm">
+          Saat ve veri kaynaklarını seçip "Grafiği Oluştur" butonuna basın.
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <!-- ═══════════════════════════════════════ RAPOR MODAL ═══ -->
+  <div id="report-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4" style="background:rgba(0,0,0,.45)">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-3xl max-h-[85vh] flex flex-col">
+      <!-- Modal header -->
+      <div class="flex items-center justify-between px-6 py-4 border-b border-gray-100 shrink-0">
+        <div>
+          <h3 id="modal-title" class="font-bold text-gray-900 text-lg">Rapor</h3>
+          <p id="modal-subtitle" class="text-xs text-gray-400 mt-0.5"></p>
+        </div>
+        <div class="flex items-center space-x-2">
+          <button id="modal-dl-txt" class="flex items-center space-x-1 px-3 py-1.5 border border-gray-200 rounded-lg text-sm text-gray-600 hover:bg-gray-50">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span>TXT</span>
+          </button>
+          <button id="modal-dl-csv" class="flex items-center space-x-1 px-3 py-1.5 border border-gray-200 rounded-lg text-sm text-gray-600 hover:bg-gray-50">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span>CSV</span>
+          </button>
+          <button onclick="closeModal()" class="p-2 rounded-lg text-gray-400 hover:bg-gray-50 hover:text-gray-700">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+      <!-- Sekmeler: Özet | Saatlik Tablo -->
+      <div class="flex border-b border-gray-100 px-6 shrink-0" id="modal-tabs">
+        <button data-mtab="txt" class="modal-tab-btn active-mtab py-3 mr-6 text-sm font-medium text-blue-600 relative">Özet Rapor</button>
+        <button data-mtab="csv" class="modal-tab-btn py-3 text-sm font-medium text-gray-400 hover:text-gray-600 relative">Saatlik Detay</button>
+      </div>
+      <!-- İçerik -->
+      <div class="flex-1 overflow-y-auto p-6 custom-scrollbar">
+        <!-- TXT görünüm -->
+        <pre id="modal-txt-content" class="text-xs text-gray-700 bg-gray-50 p-4 rounded-xl leading-relaxed whitespace-pre-wrap font-mono"></pre>
+        <!-- CSV tablo görünüm -->
+        <div id="modal-csv-content" class="hidden overflow-x-auto">
+          <table id="csv-table" class="w-full text-left text-xs">
+            <thead id="csv-thead" class="bg-gray-50 text-gray-500"></thead>
+            <tbody id="csv-tbody" class="divide-y divide-gray-50"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═════════════════════════════════ SCRIPT ═════════════════ -->
+  <script>
+    // ─── Config ───────────────────────────────────────────────
+    const CONFIG = {
+      dashboard: {
+        label: 'Ana Sayfa',
+        tabs: [
+          { id: 'genel-bakis', label: 'Genel Bakış' },
+          { id: 'canli',       label: 'Canlı İzleme' },
+          { id: 'cihazlar',    label: 'Cihaz Durumları' },
+          { id: 'alarmlar',    label: 'Alarmlar & Uyarılar' },
+        ]
+      },
+      twin: {
+        label: 'Dijital İkiz',
+        tabs: [
+          { id: 'sematik', label: 'Şematik Görünüm' },
+          { id: 'harita',  label: 'Sensör Haritası' },
+          { id: 'bakim',   label: 'Makine & Bakım' },
+        ]
+      },
+      analysis: {
+        label: 'Analizler',
+        tabs: [
+          { id: 'trendler',     label: 'Isı ve Güç Trendleri' },
+          { id: 'kiyaslama',    label: 'Periyot Kıyaslaması' },
+          { id: 'cihaz-bazli',  label: 'Cihaz Bazlı Analiz' },
+          { id: 'ai',           label: 'AI Tahminleme' },
+        ]
+      },
+      rl: {
+        label: 'RL Optimizasyon',
+        tabs: [
+          { id: 'genel',    label: 'Genel Bakış' },
+          { id: 'kararlar', label: 'Karar Tablosu' },
+          { id: 'batarya',  label: 'Batarya & SoC' },
+          { id: 'grafik',   label: 'Grafik Üret' },
+        ]
+      },
+      reports: {
+        label: 'Raporlar',
+        tabs: [
+          { id: 'arsiv',        label: 'Rapor Arşivi' },
+          { id: 'yeni',         label: 'Yeni Rapor Oluştur' },
+          { id: 'zamanlanmis',  label: 'Zamanlanmış İşler' },
+        ]
+      },
+    };
+
+    // ─── State ────────────────────────────────────────────────
+    let activePage = 'dashboard';
+    let activeTab  = 'genel-bakis';
+
+    // ─── DOM helpers ──────────────────────────────────────────
+    const $ = id => document.getElementById(id);
+
+    function now12() {
+      return new Date().toLocaleString('tr-TR', { hour:'2-digit', minute:'2-digit' });
+    }
+
+    // ─── Nav ──────────────────────────────────────────────────
+    document.querySelectorAll('[data-page]').forEach(btn => {
+      btn.addEventListener('click', () => setPage(btn.dataset.page));
+    });
+
+    function setPage(page) {
+      activePage = page;
+      activeTab  = CONFIG[page].tabs[0].id;
+
+      // Update sidebar
+      document.querySelectorAll('#main-nav .nav-btn').forEach(b => {
+        const isActive = b.dataset.page === page;
+        b.classList.toggle('active', isActive);
+        b.classList.toggle('text-blue-600', isActive);
+        b.classList.toggle('text-gray-500', !isActive);
+        b.querySelector('.active-dot').classList.toggle('hidden', !isActive);
+      });
+
+      renderSubTabs();
+      renderContent();
+    }
+
+    // ─── Sub-tabs ─────────────────────────────────────────────
+    function renderSubTabs() {
+      const container = $('sub-tabs');
+      container.innerHTML = '';
+      CONFIG[activePage].tabs.forEach(tab => {
+        const btn = document.createElement('button');
+        btn.className = `tab-btn py-4 text-sm font-medium transition-all ${tab.id === activeTab ? 'active text-blue-600' : 'text-gray-400 hover:text-gray-600'}`;
+        btn.textContent = tab.label;
+        btn.addEventListener('click', () => setTab(tab.id, tab.label));
+        container.appendChild(btn);
+      });
+    }
+
+    function setTab(tabId, tabLabel) {
+      activeTab = tabId;
+      $('tab-title').textContent = tabLabel;
+
+      document.querySelectorAll('#sub-tabs .tab-btn').forEach(b => {
+        const isActive = b.textContent.trim() === tabLabel.trim();
+        b.classList.toggle('active', isActive);
+        b.classList.toggle('text-blue-600', isActive);
+        b.classList.toggle('text-gray-400', !isActive);
+      });
+
+      renderContent();
+    }
+
+    // ─── Content ──────────────────────────────────────────────
+    function renderContent() {
+      // Raporlar sekmesine geçince API'yi çağır
+      if (activePage === 'reports' && activeTab === 'arsiv') {
+        setTimeout(loadReports, 50); // DOM yerleştikten sonra
+      }
+      if (activePage === 'reports' && activeTab === 'yeni') {
+        setTimeout(initNewReportForm, 50);
+      }
+      // RL sayfasına geçince veri çek
+      if (activePage === 'rl') {
+        setTimeout(() => loadRLData(activeTab), 50);
+      }
+      const tplId = `tpl-${activePage}-${activeTab}`;
+      const tpl   = document.getElementById(tplId);
+      const cont  = $('page-content');
+
+      $('page-title').textContent = CONFIG[activePage].label;
+      const tabObj = CONFIG[activePage].tabs.find(t => t.id === activeTab);
+      $('tab-title').textContent  = tabObj ? tabObj.label : '';
+      $('last-update').textContent = `Bugün, ${now12()}`;
+
+      // Reset animation
+      cont.classList.remove('animate-fade-in');
+      void cont.offsetWidth; // reflow
+      cont.classList.add('animate-fade-in');
+
+      if (tpl) {
+        cont.innerHTML = tpl.innerHTML;
+      } else {
+        cont.innerHTML = `<div class="text-center py-20 text-gray-400 italic">Bu sekme içeriği geliştirme aşamasındadır.</div>`;
+      }
+
+      // Build bar chart if present
+      const chartEl = document.getElementById('bar-chart');
+      if (chartEl) buildBarChart(chartEl);
+
+      // Canlı ticker'ı yeniden başlat
+      LiveTicker.start();
+    }
+
+    // ─── Bar chart ────────────────────────────────────────────
+    function buildBarChart(el) {
+      const values = [40,55,45,60,75,50,40,35,45,65,80,70,60,55,50,45,40,42,58,62,55,48,45,43];
+      el.innerHTML = '';
+      values.forEach((h, i) => {
+        const wrap = document.createElement('div');
+        wrap.style.cssText = `flex:1; height:${h}%; position:relative;`;
+        wrap.className = 'bar-item bg-blue-500 bg-opacity-30 rounded-t-sm transition-all cursor-pointer';
+
+        const tooltip = document.createElement('div');
+        tooltip.className = 'bar-tooltip';
+        tooltip.textContent = `%${h}`;
+        wrap.appendChild(tooltip);
+
+        wrap.addEventListener('mouseenter', () => wrap.style.opacity = '0.7');
+        wrap.addEventListener('mouseleave', () => wrap.style.opacity = '1');
+        el.appendChild(wrap);
+      });
+    }
+
+    // ─── Report download ──────────────────────────────────────
+    function downloadReport() {
+      const ts = new Date().toLocaleString('tr-TR');
+      const content = `Eneratics - Anlık Rapor\nOluşturma: ${ts}\n\nSistem Verimliliği: 98.2%\nToplam Enerji: 1,284 kWh\nAnlık Güç: 42.5 kW\nAktif Alarm: 3\n`;
+      const blob = new Blob([content], { type: 'text/plain' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `eneratics_rapor_${new Date().toISOString().slice(0,10)}.txt`;
+      a.click();
+    }
+
+    // ─── Reports API ───────────────────────────────────────────
+    // İlk olarak localhost:8765'e bağlanmaya çalış, yoksa demo JSON dosyasını kullan
+    const API = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') 
+        ? 'http://localhost:8765' 
+        : window.location.origin;
+    
+    // Demo veri cache
+    let _demoDataCache = null;
+    let _demoReportFiles = {}; // Rapor dosyası cache'i
+    
+    async function _loadDemoData() {
+      if (_demoDataCache) return _demoDataCache;
+      try {
+        const res = await fetch('./demo_api_data.json');
+        _demoDataCache = await res.json();
+        return _demoDataCache;
+      } catch (e) {
+        console.error('Demo veri yüklenemedi:', e);
+        return null;
+      }
+    }
+    
+    async function _fetchFileContent(filename) {
+      // Demo rapor dosyalarını cache'ten al
+      if (!_demoReportFiles[filename]) {
+        try {
+          const res = await fetch(`./${filename}`);
+          _demoReportFiles[filename] = await res.text();
+        } catch (e) {
+          console.warn(`Demo dosya yüklenemedi: ${filename}`, e);
+        }
+      }
+      return _demoReportFiles[filename] || '';
+    }
+    
+    async function _fetchAPI(endpoint) {
+      try {
+        const res = await fetch(`${API}${endpoint}`);
+        if (res.ok) return await res.json();
+        throw new Error(`HTTP ${res.status}`);
+      } catch (e) {
+        // Fallback: Demo verilerden dön
+        const demo = await _loadDemoData();
+        if (!demo) throw e;
+        
+        if (endpoint === '/api/reports') return demo.reports;
+        if (endpoint === '/api/rl/latest') return demo.rl_latest;
+        if (endpoint === '/api/data/options') return demo.data_options;
+        
+        throw e;
+      }
+    }
+
+    function _fillSelectSimple(el, items) {
+      if (!el) return;
+      const opts = ['<option value="">Sentetik Veri</option>']
+        .concat((items || []).map(name => `<option value="${name}">${name}</option>`));
+      el.innerHTML = opts.join('');
+      if ((items || []).length > 0) el.value = items[0];
+    }
+
+    async function initNewReportForm() {
+      const btn = document.getElementById('new-report-btn');
+      const statusEl = document.getElementById('new-report-status');
+      const priceEl = document.getElementById('new-report-price');
+      const workloadEl = document.getElementById('new-report-workload');
+      const weatherEl = document.getElementById('new-report-weather');
+      const hoursEl = document.getElementById('new-report-hours');
+
+      if (!btn || !statusEl || !priceEl || !workloadEl || !weatherEl || !hoursEl) return;
+
+      statusEl.textContent = 'Veri kaynakları yükleniyor...';
+      try {
+        const data = await _fetchAPI('/api/data/options');
+        _fillSelectSimple(priceEl, data.prices || []);
+        _fillSelectSimple(workloadEl, data.workloads || []);
+        _fillSelectSimple(weatherEl, data.weathers || []);
+        statusEl.textContent = 'Hazır.';
+      } catch (e) {
+        statusEl.textContent = 'Veri kaynakları yüklenemedi.';
+      }
+
+      if (btn.dataset.bound === '1') return;
+      btn.dataset.bound = '1';
+
+      btn.addEventListener('click', async () => {
+        const hoursNum = parseInt(hoursEl.value || '168', 10);
+        const payload = {
+          type: document.getElementById('new-report-type')?.value || 'sla',
+          hours: Number.isFinite(hoursNum) ? Math.max(1, Math.min(hoursNum, 720)) : 168,
+          price_file: priceEl.value || null,
+          workload_file: workloadEl.value || null,
+          weather_file: weatherEl.value || null,
+        };
+
+        btn.disabled = true;
+        btn.classList.add('opacity-60', 'cursor-not-allowed');
+        statusEl.textContent = 'Rapor oluşturuluyor...';
+
+        try {
+          const res = await fetch(`${API}/api/report/generate`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          });
+          const data = await res.json();
+          if (!res.ok || !data.ok) {
+            throw new Error(data.error || 'Rapor üretilemedi');
+          }
+          statusEl.textContent = 'Rapor oluşturuldu. Arşiv sekmesine yönlendiriliyorsunuz...';
+          // Raporlar sekmesine ve arşiv tabına geç
+          setPage('reports');
+          setTab('arsiv', 'Arşiv');
+          // Raporları yeniden yükle
+          setTimeout(() => loadReports(), 300);
+        } catch (e) {
+          statusEl.textContent = `Hata: ${e.message}`;
+        } finally {
+          btn.disabled = false;
+          btn.classList.remove('opacity-60', 'cursor-not-allowed');
+        }
+      });
+    }
+
+    async function loadReports() {
+      try {
+        const data = await _fetchAPI('/api/reports');
+        renderReportList(data);
+      } catch(e) {
+        const el = document.getElementById('reports-loading');
+        if (el) el.innerHTML = `
+          <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" fill="none" viewBox="0 0 24 24" stroke="#F87171" stroke-width="1.5" class="mb-3">
+            <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+          </svg>
+          <p class="text-sm font-medium text-red-500">Sunucuya bağlanılamadı</p>
+          <p class="text-xs text-gray-400 mt-1">dashboard_server.py çalışıyor mu?</p>
+          <code class="mt-3 text-[11px] bg-gray-100 px-3 py-1.5 rounded-lg text-gray-600">python dashboard_server.py</code>`;
+      }
+    }
+
+    function renderReportList(reports) {
+      const loading = document.getElementById('reports-loading');
+      const list    = document.getElementById('reports-list');
+      if (!list) return;
+      if (loading) loading.style.display = 'none';
+
+      if (reports.length === 0) {
+        list.innerHTML = `<div class="bg-white rounded-xl border border-gray-100 p-12 text-center text-gray-400 text-sm">Henüz rapor yok. dc_rl_savings_demo.py çalıştırın.</div>`;
+        return;
+      }
+
+      list.innerHTML = `
+        <div class="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+          <div class="p-4 border-b border-gray-100 bg-gray-50/50 flex justify-between items-center">
+            <h3 class="font-semibold text-gray-900">Rapor Arşivi</h3>
+            <span class="text-xs text-gray-400">${reports.length} rapor bulundu</span>
+          </div>
+          <div class="divide-y divide-gray-50" id="report-rows"></div>
+        </div>`;
+
+      const rows = document.getElementById('report-rows');
+      reports.forEach(r => {
+        const isChart = r.kind === 'chart';
+        const title = isChart ? 'AI Grafik Raporu' : 'SustainDC Tasarruf Raporu';
+        const badge = isChart
+          ? '<span class="text-xs px-2 py-1 rounded bg-blue-50 text-blue-700 font-medium">PNG</span>'
+          : (r.csv
+            ? '<span class="text-xs px-2 py-1 rounded bg-gray-100 text-gray-600 font-medium">TXT + CSV</span>'
+            : '<span class="text-xs px-2 py-1 rounded bg-gray-100 text-gray-600 font-medium">TXT</span>');
+
+        const row = document.createElement('div');
+        row.className = 'px-6 py-4 flex justify-between items-center hover:bg-gray-50/50 transition-colors cursor-pointer';
+        row.innerHTML = `
+          <div class="flex items-center space-x-3">
+            <div class="w-8 h-8 bg-blue-50 rounded-lg flex items-center justify-center shrink-0">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#3B82F6" stroke-width="2">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>
+              </svg>
+            </div>
+            <div>
+              <div class="font-medium text-gray-900 text-sm">${title}</div>
+              <div class="text-xs text-gray-400 mt-0.5">${r.date} · ${r.time} &nbsp;·&nbsp; ${r.size_kb} KB</div>
+            </div>
+          </div>
+          <div class="flex items-center space-x-2">
+            ${badge}
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#9CA3AF" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>`;
+        if (isChart && r.png) {
+          row.addEventListener('click', () => {
+            const u = `./${r.png}`; // Demo dosyası veya statik yol
+            window.open(u, '_blank', 'noopener');
+          });
+        } else {
+          row.addEventListener('click', () => openModal(r));
+        }
+        rows.appendChild(row);
+      });
+    }
+
+    // ─── Modal ────────────────────────────────────────────────
+    let _currentReport = null;
+
+    async function openModal(report) {
+      _currentReport = report;
+      document.getElementById('modal-title').textContent    = `Rapor – ${report.date}`;
+      document.getElementById('modal-subtitle').textContent = `${report.time} · ${report.size_kb} KB`;
+      document.getElementById('modal-dl-csv').style.display = report.csv ? '' : 'none';
+
+      // Varsayılan: TXT sekmesi
+      switchModalTab('txt');
+
+      document.getElementById('report-modal').classList.remove('hidden');
+
+      // TXT yükle
+      await loadModalContent('txt', report.txt);
+    }
+
+    function closeModal() {
+      document.getElementById('report-modal').classList.add('hidden');
+      _currentReport = null;
+    }
+
+    // Modal dışına tıklayınca kapat
+    document.getElementById('report-modal').addEventListener('click', e => {
+      if (e.target === document.getElementById('report-modal')) closeModal();
+    });
+
+    // Modal sekme butonları
+    document.querySelectorAll('.modal-tab-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const tab = btn.dataset.mtab;
+        switchModalTab(tab);
+        if (_currentReport) await loadModalContent(tab, tab === 'txt' ? _currentReport.txt : _currentReport.csv);
+      });
+    });
+
+    function switchModalTab(tab) {
+      document.querySelectorAll('.modal-tab-btn').forEach(b => {
+        const isActive = b.dataset.mtab === tab;
+        b.classList.toggle('active-mtab', isActive);
+        b.classList.toggle('text-blue-600', isActive);
+        b.classList.toggle('text-gray-400', !isActive);
+      });
+      document.getElementById('modal-txt-content').classList.toggle('hidden', tab !== 'txt');
+      document.getElementById('modal-csv-content').classList.toggle('hidden', tab !== 'csv');
+    }
+
+    async function loadModalContent(tab, filename) {
+      if (!filename) return;
+      try {
+        let text;
+        try {
+          const res  = await fetch(`${API}/api/report/${encodeURIComponent(filename)}`);
+          if (!res.ok) throw new Error('Sunucudan alınamadı');
+          text = await res.text();
+        } catch (e) {
+          // Demo dosyasını dene
+          text = await _fetchFileContent(filename);
+          if (!text) throw new Error('Demo dosyası da yüklenemedi');
+        }
+        
+        if (tab === 'txt') {
+          document.getElementById('modal-txt-content').textContent = text;
+        } else {
+          renderCsvTable(text);
+        }
+      } catch(e) {
+        const el = tab === 'txt'
+          ? document.getElementById('modal-txt-content')
+          : document.getElementById('modal-csv-content');
+        el.textContent = 'Dosya yüklenemedi.';
+      }
+    }
+
+    function renderCsvTable(csvText) {
+      const lines = csvText.trim().split('\n').filter(Boolean);
+      if (!lines.length) return;
+      const headers = lines[0].split(',');
+      const thead   = document.getElementById('csv-thead');
+      const tbody   = document.getElementById('csv-tbody');
+      thead.innerHTML = '<tr>' + headers.map(h => `<th class="px-4 py-3 font-medium whitespace-nowrap">${h}</th>`).join('') + '</tr>';
+      tbody.innerHTML = lines.slice(1).map((line, i) =>
+        `<tr class="${i % 2 === 0 ? '' : 'bg-gray-50/40'} hover:bg-blue-50/30">` +
+        line.split(',').map(cell => `<td class="px-4 py-2.5 text-gray-700">${cell}</td>`).join('') +
+        '</tr>'
+      ).join('');
+    }
+
+    // İndirme butonları
+    document.getElementById('modal-dl-txt').addEventListener('click', async () => {
+      if (!_currentReport) return;
+      try {
+        let blob;
+        try {
+          const res = await fetch(`${API}/api/report/${encodeURIComponent(_currentReport.txt)}`);
+          if (!res.ok) throw new Error('Sunucudan alınamadı');
+          blob = await res.blob();
+        } catch (e) {
+          // Demo dosyasını dene
+          const text = await _fetchFileContent(_currentReport.txt);
+          if (!text) throw new Error('Demo dosyası da yüklenemedi');
+          blob = new Blob([text], { type: 'text/plain' });
+        }
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = _currentReport.txt;
+        a.click();
+      } catch (e) {
+        alert('Dosya indirilemedi: ' + e.message);
+      }
+    });
+    document.getElementById('modal-dl-csv').addEventListener('click', async () => {
+      if (!_currentReport?.csv) return;
+      try {
+        let blob;
+        try {
+          const res = await fetch(`${API}/api/report/${encodeURIComponent(_currentReport.csv)}`);
+          if (!res.ok) throw new Error('Sunucudan alınamadı');
+          blob = await res.blob();
+        } catch (e) {
+          // Demo dosyasını dene
+          const text = await _fetchFileContent(_currentReport.csv);
+          if (!text) throw new Error('Demo dosyası da yüklenemedi');
+          blob = new Blob([text], { type: 'text/csv' });
+        }
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = _currentReport.csv;
+        a.click();
+      } catch (e) {
+        alert('Dosya indirilemedi: ' + e.message);
+      }
+    });
+
+    // ─── Live Ticker ───────────────────────────────────────────
+    const LiveTicker = {
+      intervalId: null,
+      state: {
+        energy: 1284, efficiency: 98.2, power: 42.5,
+        roomTemp: 23.4, humidity: 48, voltage: 380, frequency: 60.0,
+        loads: { trafo: 87, sogutma: 64, ups: 12, motor: 91 }
+      },
+
+      drift(val, min, max, step) {
+        const delta = (Math.random() - 0.5) * step * 2;
+        return Math.min(max, Math.max(min, +(val + delta).toFixed(2)));
+      },
+
+      tick() {
+        const s = this.state;
+        s.energy      = this.drift(s.energy,      1100, 1450, 28);
+        s.efficiency  = this.drift(s.efficiency,  96.0, 99.5, 0.25);
+        s.power       = this.drift(s.power,        35,   54,  2.2);
+        s.roomTemp    = this.drift(s.roomTemp,    21.5, 25.5, 0.28);
+        s.humidity    = this.drift(s.humidity,     40,   60,  1.4);
+        s.voltage     = this.drift(s.voltage,     375,  385,  1.8);
+        s.frequency   = this.drift(s.frequency,  59.7, 60.3, 0.05);
+        s.loads.trafo   = Math.round(this.drift(s.loads.trafo,   70, 95, 3));
+        s.loads.sogutma = Math.round(this.drift(s.loads.sogutma, 45, 82, 3));
+        s.loads.ups     = Math.round(this.drift(s.loads.ups,      5, 28, 2));
+        s.loads.motor   = Math.round(this.drift(s.loads.motor,   78, 98, 2.5));
+
+        this.set('energy',      Math.round(s.energy).toLocaleString('tr-TR'));
+        this.set('efficiency',  s.efficiency.toFixed(1));
+        this.set('power',       s.power.toFixed(1));
+        this.set('room-temp',   s.roomTemp.toFixed(1) + '\u00b0C');
+        this.set('humidity',    Math.round(s.humidity) + '%');
+        this.set('voltage',     Math.round(s.voltage) + 'V');
+        this.set('frequency',   s.frequency.toFixed(1) + 'Hz');
+        this.set('load-trafo',   s.loads.trafo   + '%');
+        this.set('load-sogutma', s.loads.sogutma + '%');
+        this.set('load-ups',     s.loads.ups     + '%');
+        this.set('load-motor',   s.loads.motor   + '%');
+
+        // Son güncelleme saatini güncelle
+        $('last-update').textContent = `Bugün, ${now12()}`;
+
+
+      },
+
+      set(key, value) {
+        const el = document.querySelector(`#page-content [data-live="${key}"]`);
+        if (!el || el.textContent === value) return;
+        el.textContent = value;
+        el.classList.remove('live-flash');
+        void el.offsetWidth; // reflow
+        el.classList.add('live-flash');
+      },
+
+      start() {
+        this.stop();
+        this.intervalId = setInterval(() => this.tick(), 2000);
+      },
+
+      stop() {
+        if (this.intervalId) { clearInterval(this.intervalId); this.intervalId = null; }
+      }
+    };
+
+    // ─── RL Optimizasyon ──────────────────────────────────────
+    let _rlCache = null; // Tek fetch, üç sekme paylaşır
+    let _chartOptionsCache = null;
+
+    async function loadRLData(tab) {
+      if (!_rlCache) {
+        try {
+          _rlCache = await _fetchAPI('/api/rl/latest');
+        } catch (e) {
+          _rlCache = { error: 'Sunucuya bağlanılamadı. dashboard_server.py çalışıyor mu?' };
+        }
+      }
+      if (tab === 'genel')    renderRLGenel(_rlCache);
+      if (tab === 'kararlar') renderRLKararlar(_rlCache);
+      if (tab === 'batarya')  renderRLBatarya(_rlCache);
+      if (tab === 'grafik')   renderRLGrafik();
+    }
+
+    async function _loadChartOptions() {
+      if (_chartOptionsCache) return _chartOptionsCache;
+      _chartOptionsCache = await _fetchAPI('/api/data/options');
+      return _chartOptionsCache;
+    }
+
+    function _fillSelect(el, items) {
+      if (!el) return;
+      const opts = ['<option value="">Sentetik Veri</option>']
+        .concat((items || []).map(name => `<option value="${name}">${name}</option>`));
+      el.innerHTML = opts.join('');
+      if ((items || []).length > 0) el.value = items[0];
+    }
+
+    async function _generateChart(payload, ui) {
+      const { btn, statusEl, imgEl, phEl, summaryWrap } = ui;
+      btn.disabled = true;
+      btn.classList.add('opacity-60', 'cursor-not-allowed');
+      statusEl.textContent = 'Grafik üretiliyor...';
+
+      try {
+        const res = await fetch(`${API}/api/chart/generate`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          throw new Error(data.error || 'Grafik üretimi başarısız');
+        }
+
+        imgEl.src = `${API}${data.image_url}?t=${Date.now()}`;
+        imgEl.classList.remove('hidden');
+        phEl.classList.add('hidden');
+
+        document.getElementById('chart-sum-model').textContent = `$${Number(data.summary.model_cost || 0).toFixed(2)}`;
+        document.getElementById('chart-sum-base').textContent = `$${Number(data.summary.baseline_cost || 0).toFixed(2)}`;
+        document.getElementById('chart-sum-save').textContent = `%${Number(data.summary.savings_pct || 0).toFixed(1)}`;
+        summaryWrap.classList.remove('hidden');
+        statusEl.textContent = `${data.hours} saatlik grafik üretildi.`;
+      } catch (e) {
+        statusEl.textContent = `Hata: ${e.message}`;
+      } finally {
+        btn.disabled = false;
+        btn.classList.remove('opacity-60', 'cursor-not-allowed');
+      }
+    }
+
+    async function renderRLGrafik() {
+      const statusEl = document.getElementById('chart-status');
+      const btn = document.getElementById('chart-generate-btn');
+      const hoursEl = document.getElementById('chart-hours');
+      const priceEl = document.getElementById('chart-price');
+      const workloadEl = document.getElementById('chart-workload');
+      const weatherEl = document.getElementById('chart-weather');
+      const imgEl = document.getElementById('chart-image');
+      const phEl = document.getElementById('chart-placeholder');
+      const summaryWrap = document.getElementById('chart-summary');
+
+      if (!btn || !hoursEl || !priceEl || !workloadEl || !weatherEl || !imgEl || !phEl || !statusEl || !summaryWrap) return;
+
+      document.querySelectorAll('.chart-hour-btn').forEach(hb => {
+        hb.addEventListener('click', () => {
+          hoursEl.value = hb.dataset.hours || '24';
+        });
+      });
+
+      statusEl.textContent = 'Veri seçenekleri yükleniyor...';
+      try {
+        const opts = await _loadChartOptions();
+        _fillSelect(priceEl, opts.prices || []);
+        _fillSelect(workloadEl, opts.workloads || []);
+        _fillSelect(weatherEl, opts.weathers || []);
+        statusEl.textContent = 'Hazır.';
+      } catch (e) {
+        statusEl.textContent = 'Veri seçenekleri yüklenemedi.';
+      }
+
+      if (btn.dataset.bound === '1') return;
+      btn.dataset.bound = '1';
+
+      btn.addEventListener('click', async () => {
+        const hoursNum = parseInt(hoursEl.value || '24', 10);
+        const payload = {
+          hours: Number.isFinite(hoursNum) ? Math.max(1, Math.min(hoursNum, 720)) : 24,
+          price_file: priceEl.value || null,
+          workload_file: workloadEl.value || null,
+          weather_file: weatherEl.value || null,
+        };
+        await _generateChart(payload, { btn, statusEl, imgEl, phEl, summaryWrap });
+      });
+    }
+
+    function _rlError(loadingId, contentId, msg) {
+      const el = document.getElementById(loadingId);
+      if (el) el.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" fill="none" viewBox="0 0 24 24" stroke="#F87171" stroke-width="1.5" class="mb-3"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg><p class="text-sm font-medium text-red-500">${msg}</p>`;
+    }
+
+    function renderRLGenel(data) {
+      const loadEl = document.getElementById('rl-loading');
+      const contEl = document.getElementById('rl-genel-content');
+      if (!loadEl || !contEl) return;
+
+      if (data.error) { _rlError('rl-loading', 'rl-genel-content', data.error); return; }
+
+      loadEl.classList.add('hidden');
+      contEl.classList.remove('hidden');
+
+      const s = data.summary;
+
+      // KPI
+      document.getElementById('rl-kpi-savings-pct').textContent  = s.savings_pct.toFixed(1);
+      document.getElementById('rl-kpi-savings-badge').textContent = `${s.savings_pct > 0 ? '-' : '+'}${Math.abs(s.savings_pct).toFixed(1)}%`;
+      document.getElementById('rl-kpi-model-cost').textContent   = s.model_cost.toFixed(2);
+      document.getElementById('rl-kpi-base-cost').textContent    = s.baseline_cost.toFixed(2);
+      document.getElementById('rl-kpi-deferred').textContent     = s.deferred_total_kwh.toFixed(1);
+      document.getElementById('rl-report-name').textContent      = `Kaynak: ${data.filename}`;
+
+      // Aksiyon dağılımı
+      const barsEl = document.getElementById('rl-action-bars');
+      if (barsEl && data.format === 'new') {
+        const colorMap = { 'Şarj Et': 'bg-blue-500', 'Deşarj Et': 'bg-orange-500', 'Normal': 'bg-gray-400', 'Ertele': 'bg-purple-500' };
+        const total = Object.values(s.action_counts).reduce((a, b) => a + b, 0) || 1;
+        barsEl.innerHTML = Object.entries(s.action_counts)
+          .sort((a, b) => b[1] - a[1])
+          .map(([label, cnt]) => {
+            const pct = Math.round(cnt / total * 100);
+            const col = colorMap[label] || 'bg-gray-400';
+            return `<div class="flex items-center gap-3">
+              <span class="w-20 text-xs text-gray-500 text-right shrink-0">${label}</span>
+              <div class="flex-1 bg-gray-100 rounded-full h-2.5 overflow-hidden">
+                <div class="${col} h-full rounded-full transition-all" style="width:${pct}%"></div>
+              </div>
+              <span class="w-12 text-xs text-gray-700 font-medium">${cnt} saat</span>
+              <span class="w-8 text-xs text-gray-400">%${pct}</span>
+            </div>`;
+          }).join('');
+      } else if (barsEl) {
+        barsEl.innerHTML = '<p class="text-sm text-gray-400">Aksiyon verisi yok (eski format).</p>';
+      }
+
+      // Maliyet karşılaştırma çubuk grafiği
+      const chartEl = document.getElementById('rl-cost-chart');
+      if (chartEl && data.hourly && data.hourly.length > 0) {
+        const hourly = data.hourly;
+        const isNew  = data.format === 'new';
+        const modelKey    = isNew ? 'energy_cost'    : 'smart_cost';
+        const baselineKey = isNew ? null              : 'baseline_cost'; // new: compute inline
+
+        const maxVal = Math.max(...hourly.map(r => {
+          const model = parseFloat(r[modelKey] || 0);
+          const base  = isNew
+            ? parseFloat(r.baseline_kw || 0) * parseFloat(r.price || 0)
+            : parseFloat(r[baselineKey] || 0);
+          return Math.max(model, base);
+        }), 0.001);
+
+        // Show max 24h or all
+        const show = hourly.length > 48 ? hourly.filter((_, i) => i % Math.floor(hourly.length / 48) === 0) : hourly;
+
+        chartEl.innerHTML = show.map(r => {
+          const model = parseFloat(r[modelKey] || 0);
+          const base  = isNew
+            ? parseFloat(r.baseline_kw || 0) * parseFloat(r.price || 0)
+            : parseFloat(r[baselineKey] || 0);
+          const mH = Math.round(model / maxVal * 100);
+          const bH = Math.round(base  / maxVal * 100);
+          return `<div class="flex flex-col items-center gap-px flex-1 min-w-[4px]" style="height:100%">
+            <div class="w-full flex-1 flex items-end gap-px">
+              <div class="flex-1 bg-blue-400 rounded-t-sm" style="height:${mH}%"></div>
+              <div class="flex-1 bg-gray-300 rounded-t-sm" style="height:${bH}%"></div>
+            </div>
+          </div>`;
+        }).join('');
+      }
+    }
+
+    function renderRLKararlar(data) {
+      const loadEl = document.getElementById('rl-tbl-loading');
+      const contEl = document.getElementById('rl-tbl-content');
+      if (!loadEl || !contEl) return;
+
+      if (data.error) { _rlError('rl-tbl-loading', 'rl-tbl-content', data.error); return; }
+
+      loadEl.classList.add('hidden');
+      contEl.classList.remove('hidden');
+
+      const hourly  = data.hourly || [];
+      const isNew   = data.format === 'new';
+      const countEl = document.getElementById('rl-tbl-count');
+      if (countEl) countEl.textContent = `${hourly.length} satır`;
+
+      const actionColor = { 'Şarj Et': 'bg-blue-50 text-blue-700', 'Deşarj Et': 'bg-orange-50 text-orange-700', 'Normal': 'bg-gray-100 text-gray-600', 'Ertele': 'bg-purple-50 text-purple-700' };
+
+      const tbody = document.getElementById('rl-tbl-body');
+      if (!tbody) return;
+
+      tbody.innerHTML = hourly.map((r, i) => {
+        const hour  = r.hour ?? i;
+        const price = isNew ? parseFloat(r.price || 0).toFixed(3) : parseFloat(r.price_per_kwh || 0).toFixed(3);
+        const load  = isNew ? (parseFloat(r.workload || 0) * 100).toFixed(1) : (parseFloat(r.cpu_load || 0) * 100).toFixed(1);
+        const lbl   = isNew ? (r.action_label || '—') : '—';
+        const soc   = isNew ? parseFloat(r.soc || 0).toFixed(2) : parseFloat((r.bat_soc_kwh || 0)).toFixed(0);
+        const cost  = isNew ? parseFloat(r.energy_cost || 0).toFixed(4) : parseFloat(r.smart_cost || 0).toFixed(4);
+        const def   = isNew ? parseFloat(r.deferred_kwh || 0).toFixed(1) : '—';
+        const col   = actionColor[lbl] || 'bg-gray-100 text-gray-600';
+        return `<tr class="${i % 2 === 0 ? '' : 'bg-gray-50/40'} hover:bg-blue-50/30">
+          <td class="px-4 py-2.5 font-medium text-gray-700">${hour}</td>
+          <td class="px-4 py-2.5 text-gray-600">${price}</td>
+          <td class="px-4 py-2.5 text-gray-600">${load}%</td>
+          <td class="px-4 py-2.5"><span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${col}">${lbl}</span></td>
+          <td class="px-4 py-2.5 text-gray-600">${soc}</td>
+          <td class="px-4 py-2.5 text-gray-600">${cost}</td>
+          <td class="px-4 py-2.5 text-gray-600">${def}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    function renderRLBatarya(data) {
+      const loadEl = document.getElementById('rl-bat-loading');
+      const contEl = document.getElementById('rl-bat-content');
+      if (!loadEl || !contEl) return;
+
+      if (data.error) { _rlError('rl-bat-loading', 'rl-bat-content', data.error); return; }
+      if (data.format !== 'new') {
+        loadEl.innerHTML = '<p class="text-sm text-gray-400">Bu görünüm yeni format raporlarda mevcuttur. Önce Model Testi çalıştırın.</p>';
+        return;
+      }
+
+      loadEl.classList.add('hidden');
+      contEl.classList.remove('hidden');
+
+      const hourly = data.hourly || [];
+      const socs   = hourly.map(r => parseFloat(r.soc || 0));
+
+      if (socs.length === 0) return;
+
+      // İstatistikler
+      const avg = socs.reduce((a, b) => a + b, 0) / socs.length;
+      document.getElementById('rl-soc-avg').textContent = (avg * 100).toFixed(1) + '%';
+      document.getElementById('rl-soc-min').textContent = (Math.min(...socs) * 100).toFixed(1) + '%';
+      document.getElementById('rl-soc-max').textContent = (Math.max(...socs) * 100).toFixed(1) + '%';
+
+      // SVG çizgi grafiği (viewBox 700×180, padding 10px)
+      const W = 700, H = 180, PX = 10, PY = 10;
+      const w = W - PX * 2, h = H - PY * 2;
+      const n = socs.length;
+      const pts = socs.map((v, i) => {
+        const x = PX + (i / (n - 1)) * w;
+        const y = PY + (1 - v) * h;
+        return [x, y];
+      });
+
+      const lineD = pts.map((p, i) => (i === 0 ? `M${p[0]},${p[1]}` : `L${p[0]},${p[1]}`)).join(' ');
+      const areaD = `${lineD} L${pts[n-1][0]},${PY + h} L${pts[0][0]},${PY + h} Z`;
+
+      document.getElementById('soc-line').setAttribute('d', lineD);
+      document.getElementById('soc-area').setAttribute('d', areaD);
+    }
+
+    // ─── Init ─────────────────────────────────────────────────
+    renderSubTabs();
+    renderContent();
+
+    // ═══════════════════════════ LIVE MONITORING SETUP ═══════════════════════
+    class LiveMonitoring {
+      constructor() {
+        this.isRunning = false;
+        this.interval = 2000;
+        this.intervalId = null;
+        this.dataIndex = 0;
+        this.pauseFlag = false;
+        this.initLayout();
+        this.generateDemoData();
+        this.setupControls();
+        this.startUpdates();
+      }
+
+      initLayout() {
+        this.colors = {
+          energy: '#F4463B',
+          carbon: '#7F7F7F',
+          water: '#1F77B4',
+          ci: '#565656',
+          workload_original: '#F47E39',
+          workload_shifted: '#F5D036',
+          temp: '#00CC96',
+          cooling: '#49B0F5',
+          ite: '#F4AB48',
+          hvac: '#49B3F5',
+          battery_soc: '#9467BD',
+          battery_charging: 'green',
+          battery_discharging: '#F5B93C'
+        };
+
+        this.commonLayout = {
+          plot_bgcolor: 'white',
+          paper_bgcolor: 'white',
+          margin: { l: 65, r: 55, t: 45, b: 80 },
+          font: { size: 13, family: 'Inter, -apple-system, sans-serif', color: '#555' },
+          showlegend: true,
+          legend: { orientation: 'h', x: 0.5, xanchor: 'center', y: -0.22, yanchor: 'top', font: { size: 12 } },
+          hovermode: 'x unified',
+          xaxis: { showgrid: true, gridwidth: 1, gridcolor: '#F3F4F6', zeroline: false, tickfont: { size: 11 } },
+          yaxis: { showgrid: true, gridwidth: 1, gridcolor: '#F3F4F6', zeroline: false, tickfont: { size: 11 } }
+        };
+      }
+
+      generateDemoData() {
+        const baseTime = new Date('2023-01-01');
+        this.fullData = [];
+        let soc = 0.5; // Başlangıç batarya doluluk oranı
+
+        for (let i = 0; i < 96; i++) {
+          const hour = i / 4;
+          const datetime = new Date(baseTime.getTime() + i * 15 * 60 * 1000);
+          const dayPhase = (i / 96) * Math.PI * 2;
+          const tempVariation = Math.sin(dayPhase - Math.PI / 2);
+          const baseWithout = 50 + 15 * Math.sin(dayPhase) + Math.random() * 3;
+
+          // Gece 00:00-06:00 (i: 0-23): düşük karbon -> batarya şarj
+          // Gündüz 10:00-20:00 (i: 40-79): yüksek karbon -> batarya deşarj
+          // Diğer saatler: nötr
+          let batteryDelta = 0;
+          if (i < 24) {
+            batteryDelta = 6 + Math.random() * 2;   // Şarj: grid'den fazla çeker
+            soc = Math.min(1.0, soc + 0.015);
+          } else if (i >= 40 && i < 80) {
+            batteryDelta = -(8 + Math.random() * 3); // Deşarj: grid'den tasarruf
+            soc = Math.max(0.1, soc - 0.012);
+          } else {
+            batteryDelta = (Math.random() - 0.5) * 2; // Küçük gürltü
+          }
+
+          this.fullData.push({
+            datetime,
+            day: Math.floor(i / 96) + 1,
+            hour,
+            bat_total_energy_with_battery_KWh: baseWithout + batteryDelta,
+            bat_total_energy_without_battery_KWh: baseWithout,
+            bat_CO2_footprint: (380 + 120 * Math.sin(dayPhase)) * 1000 + Math.random() * 10000,
+            dc_water_usage: 120 + 50 * Math.sin(dayPhase) + Math.random() * 10,
+            bat_avg_CI: 450 + 150 * Math.cos(dayPhase) + Math.random() * 20,
+            ls_original_workload: 0.5 + 0.3 * Math.sin(dayPhase),
+            ls_shifted_workload: 0.5 + 0.25 * Math.sin(dayPhase + 0.5),
+            dc_exterior_ambient_temp: 15 + 10 * tempVariation + Math.random() * 2,
+            ls_tasks_in_queue: Math.max(0, 150 + 100 * Math.sin(dayPhase) + Math.random() * 50),
+            dc_crac_setpoint: 23 + 3 * tempVariation + Math.random() * 0.5,
+            dc_ITE_total_power_kW: 80 + 30 * Math.sin(dayPhase) + Math.random() * 5,
+            dc_HVAC_total_power_kW: 25 + 15 * Math.cos(dayPhase) + Math.random() * 3,
+            bat_SOC: soc
+          });
+        }
+      }
+
+      setupControls() {
+        const pauseBtn = document.getElementById('live-pause-btn');
+        const intervalInput = document.getElementById('live-interval');
+
+        if (pauseBtn) {
+          pauseBtn.addEventListener('click', () => {
+            this.pauseFlag = !this.pauseFlag;
+            pauseBtn.textContent = this.pauseFlag ? 'Devam Et' : 'Durdur';
+            pauseBtn.classList.toggle('bg-gray-500', this.pauseFlag);
+            pauseBtn.classList.toggle('bg-blue-600', !this.pauseFlag);
+          });
+        }
+
+        if (intervalInput) {
+          intervalInput.addEventListener('change', (e) => {
+            this.interval = parseInt(e.target.value);
+            if (this.intervalId) {
+              clearInterval(this.intervalId);
+              this.startUpdates();
+            }
+          });
+        }
+      }
+
+      getWindowData() {
+        const start = Math.max(0, this.dataIndex - 96);
+        const end = Math.min(this.fullData.length, this.dataIndex + 1);
+        return this.fullData.slice(start, end);
+      }
+
+      updateGraphs() {
+        if (this.pauseFlag) return;
+
+        const windowData = this.getWindowData();
+        this.dataIndex = (this.dataIndex + 1) % this.fullData.length;
+
+        this.updateEnergyGraph(windowData);
+        this.updateCarbonGraph(windowData);
+        this.updateWaterGraph(windowData);
+        this.updateCIGraph(windowData);
+        this.updateWorkloadGraph(windowData);
+        this.updateTempGraph(windowData);
+        this.updateTasksGraph(windowData);
+        this.updateCoolingGraph(windowData);
+        this.updateBatteryGraph(windowData);
+      }
+
+      updateEnergyGraph(data) {
+        const trace = {
+          x: data.map(d => d.datetime),
+          y: data.map(d => d.bat_total_energy_with_battery_KWh),
+          mode: 'lines',
+          name: 'Enerji Tüketimi',
+          line: { color: this.colors.energy, width: 3 },
+          fill: 'tozeroy',
+          fillcolor: 'rgba(244, 70, 59, 0.1)'
+        };
+        const layout = { ...this.commonLayout, title: { text: 'Enerji Tüketimi', font: { size: 14, color: '#374151' } }, yaxis: { ...this.commonLayout.yaxis, title: 'kWh' }, height: 360 };
+        Plotly.react('live-graph-energy', [trace], layout, { responsive: true, displayModeBar: false, displaylogo: false });
+      }
+
+      updateCarbonGraph(data) {
+        const trace = {
+          x: data.map(d => d.datetime),
+          y: data.map(d => d.bat_CO2_footprint / 1000),
+          mode: 'lines',
+          name: 'Karbon Emisyonu',
+          line: { color: this.colors.carbon, width: 3 },
+          fill: 'tozeroy',
+          fillcolor: 'rgba(127, 127, 127, 0.1)'
+        };
+        const layout = { ...this.commonLayout, title: { text: 'Karbon Emisyonu', font: { size: 14, color: '#374151' } }, yaxis: { ...this.commonLayout.yaxis, title: 'kg CO₂' }, height: 360 };
+        Plotly.react('live-graph-carbon', [trace], layout, { responsive: true, displayModeBar: false, displaylogo: false });
+      }
+
+      updateWaterGraph(data) {
+        const trace = {
+          x: data.map(d => d.datetime),
+          y: data.map(d => d.dc_water_usage),
+          mode: 'lines',
+          name: 'Su Kullanımı',
+          line: { color: this.colors.water, width: 3 },
+          fill: 'tozeroy',
+          fillcolor: 'rgba(31, 119, 180, 0.1)'
+        };
+        const layout = { ...this.commonLayout, title: { text: 'Su Tüketimi', font: { size: 14, color: '#374151' } }, yaxis: { ...this.commonLayout.yaxis, title: 'Litre' }, height: 360 };
+        Plotly.react('live-graph-water', [trace], layout, { responsive: true, displayModeBar: false, displaylogo: false });
+      }
+
+      updateCIGraph(data) {
+        const trace = {
+          x: data.map(d => d.datetime),
+          y: data.map(d => d.bat_avg_CI),
+          mode: 'lines',
+          name: 'Karbon Yoğunluğu',
+          line: { color: this.colors.ci, width: 3 },
+          fill: 'tozeroy',
+          fillcolor: 'rgba(86, 86, 86, 0.1)'
+        };
+        const layout = { ...this.commonLayout, title: { text: 'Şebeke Karbon Yoğunluğu', font: { size: 14, color: '#374151' } }, yaxis: { ...this.commonLayout.yaxis, title: 'gCO₂/kWh' }, height: 360 };
+        Plotly.react('live-graph-ci', [trace], layout, { responsive: true, displayModeBar: false, displaylogo: false });
+      }
+
+      updateWorkloadGraph(data) {
+        const trace1 = {
+          x: data.map(d => d.datetime),
+          y: data.map(d => d.ls_original_workload * 100),
+          mode: 'lines',
+          name: 'Orijinal İş Yükü',
+          line: { color: this.colors.workload_original, width: 3 }
+        };
+        const trace2 = {
+          x: data.map(d => d.datetime),
+          y: data.map(d => d.ls_shifted_workload * 100),
+          mode: 'lines',
+          name: 'Kaydırılmış İş Yükü',
+          line: { color: this.colors.workload_shifted, width: 3 }
+        };
+        const layout = { ...this.commonLayout, title: { text: 'İş Yükü Karşılaştırması', font: { size: 14, color: '#374151' } }, yaxis: { ...this.commonLayout.yaxis, title: '%', range: [0, 100] }, height: 360 };
+        Plotly.react('live-graph-workload', [trace1, trace2], layout, { responsive: true, displayModeBar: false, displaylogo: false });
+      }
+
+      updateTempGraph(data) {
+        const trace = {
+          x: data.map(d => d.datetime),
+          y: data.map(d => d.dc_exterior_ambient_temp),
+          mode: 'lines',
+          name: 'Dış Sıcaklık',
+          line: { color: this.colors.temp, width: 3 },
+          fill: 'tozeroy',
+          fillcolor: 'rgba(0, 204, 150, 0.1)'
+        };
+        const layout = { ...this.commonLayout, title: { text: 'Dış Ortam Sıcaklığı', font: { size: 14, color: '#374151' } }, yaxis: { ...this.commonLayout.yaxis, title: '°C' }, height: 360 };
+        Plotly.react('live-graph-temp', [trace], layout, { responsive: true, displayModeBar: false, displaylogo: false });
+      }
+
+      updateTasksGraph(data) {
+        const netQueueAction = data.map(d => Math.round(100 * (d.ls_shifted_workload - d.ls_original_workload)));
+        const positiveIndices = netQueueAction.map((v, i) => v > 0 ? i : null).filter(i => i !== null);
+        const negativeIndices = netQueueAction.map((v, i) => v < 0 ? i : null).filter(i => i !== null);
+
+        const trace1 = {
+          x: positiveIndices.map(i => data[i].datetime),
+          y: positiveIndices.map(i => netQueueAction[i]),
+          type: 'bar',
+          name: 'İşlenen',
+          marker: { color: 'green' }
+        };
+        const trace2 = {
+          x: negativeIndices.map(i => data[i].datetime),
+          y: negativeIndices.map(i => netQueueAction[i]),
+          type: 'bar',
+          name: 'Ertelenen',
+          marker: { color: 'red' }
+        };
+        const trace3 = {
+          x: data.map(d => d.datetime),
+          y: data.map(d => d.ls_tasks_in_queue),
+          name: 'Kuyrukta Görevler',
+          type: 'scatter',
+          mode: 'lines',
+          line: { color: this.colors.workload_shifted, width: 2 },
+          yaxis: 'y2'
+        };
+        const layout = {
+          ...this.commonLayout,
+          title: { text: 'Görevler — Ertelendi / İşlendi', font: { size: 14, color: '#374151' } },
+          yaxis: { ...this.commonLayout.yaxis, title: 'Net Görev' },
+          yaxis2: { title: 'Kuyrukta', overlaying: 'y', side: 'right', showgrid: false, tickfont: { size: 11 } },
+          barmode: 'relative',
+          height: 400
+        };
+        Plotly.react('live-graph-tasks', [trace1, trace2, trace3], layout, { responsive: true, displayModeBar: false, displaylogo: false });
+      }
+
+      updateCoolingGraph(data) {
+        const trace1 = {
+          x: data.map(d => d.datetime),
+          y: data.map(d => d.dc_crac_setpoint),
+          mode: 'lines',
+          name: 'Soğutma Setpoint',
+          line: { color: this.colors.cooling, width: 3 },
+          yaxis: 'y'
+        };
+        const trace2 = {
+          x: data.map(d => d.datetime),
+          y: data.map(d => d.dc_ITE_total_power_kW / 4),
+          type: 'bar',
+          name: 'ITE Gücü',
+          marker: { color: this.colors.ite },
+          yaxis: 'y2'
+        };
+        const trace3 = {
+          x: data.map(d => d.datetime),
+          y: data.map(d => d.dc_HVAC_total_power_kW / 4),
+          type: 'bar',
+          name: 'Soğutma Sistem Gücü',
+          marker: { color: this.colors.hvac },
+          yaxis: 'y2'
+        };
+        const layout = {
+          ...this.commonLayout,
+          title: { text: 'Soğutma & Enerji Tüketimi', font: { size: 14, color: '#374151' } },
+          yaxis: { ...this.commonLayout.yaxis, title: 'Setpoint (°C)' },
+          yaxis2: { title: 'Güç (kW)', overlaying: 'y', side: 'right', showgrid: false, tickfont: { size: 11 } },
+          barmode: 'group',
+          height: 400
+        };
+        Plotly.react('live-graph-cooling', [trace1, trace2, trace3], layout, { responsive: true, displayModeBar: false, displaylogo: false });
+      }
+
+      updateBatteryGraph(data) {
+        const batteryAction = data.map(d => d.bat_total_energy_with_battery_KWh - d.bat_total_energy_without_battery_KWh);
+
+        const chargingX = [], chargingY = [], dischargingX = [], dischargingY = [];
+        batteryAction.forEach((v, i) => {
+          if (v > 0.3)       { chargingX.push(data[i].datetime);    chargingY.push(v); }
+          else if (v < -0.3) { dischargingX.push(data[i].datetime); dischargingY.push(v); }
+        });
+
+        // Bar: Şarj (yeşil) ve Deşarj (sarı) - y sol eksen
+        const traceCharge = {
+          x: chargingX,
+          y: chargingY,
+          type: 'bar',
+          name: 'Şarj',
+          marker: { color: '#10B981', opacity: 0.85 },
+          yaxis: 'y'
+        };
+        const traceDischarge = {
+          x: dischargingX,
+          y: dischargingY,
+          type: 'bar',
+          name: 'Deşarj',
+          marker: { color: '#F59E0B', opacity: 0.85 },
+          yaxis: 'y'
+        };
+        // Çizgi: Doluluk Oranı - y2 sağ eksen
+        const traceSoC = {
+          x: data.map(d => d.datetime),
+          y: data.map(d => d.bat_SOC * 100),
+          mode: 'lines',
+          name: 'Doluluk Oranı (%)',
+          line: { color: '#8B5CF6', width: 3 },
+          yaxis: 'y2'
+        };
+
+        const layout = {
+          ...this.commonLayout,
+          title: { text: 'Batarya Şarj / Deşarj & Doluluk Oranı', font: { size: 14, color: '#374151' } },
+          yaxis: { ...this.commonLayout.yaxis, title: 'Net Enerji (kWh)', zeroline: true, zerolinecolor: '#D1D5DB', zerolinewidth: 2 },
+          yaxis2: { title: 'Doluluk Oranı (%)', overlaying: 'y', side: 'right', range: [0, 110], showgrid: false, tickfont: { size: 11 } },
+          barmode: 'relative',
+          height: 400
+        };
+        Plotly.react('live-graph-battery', [traceCharge, traceDischarge, traceSoC], layout, { responsive: true, displayModeBar: false, displaylogo: false });
+      }
+
+      startUpdates() {
+        this.intervalId = setInterval(() => this.updateGraphs(), this.interval);
+        this.updateGraphs();
+      }
+
+      stop() {
+        if (this.intervalId) clearInterval(this.intervalId);
+      }
+    }
+
+    const liveMonitoring = new LiveMonitoring();
+  </script>
+
+</body>
+</html>
